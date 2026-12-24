@@ -1,0 +1,88 @@
+# Independent conformance boundary
+
+The authority is **`spec/TicketBehavior.tla`**, with arithmetic admission in `spec/Admission.tla`. No candidate imports the specification or verifier. No verifier imports a candidate's implementation or the existing `src/domain.ts`.
+
+## Run
+
+With the original Java 21 / Node 24 / Python / Docker prerequisites and `.tools/tla2tools.jar` installed:
+
+```sh
+npm run verify:conformance
+```
+
+This builds standalone candidate bundles, evaluates the TLA+ specification with TLC, cross-checks the exported state count with a normal TLC run, generates tests from that relation, runs candidates in restricted containers and checks their public traces. Four verifier unit tests additionally check rejection of corrupted observations and malformed relations.
+
+For **N independently supplied implementations**, implement the wire interface below, compile each to a self-contained `.mjs` file using only Node built-ins, and pass their paths (never run untrusted candidates directly on the host):
+
+```sh
+python3 scripts/verify-conformance.py \
+  --candidate artifacts/conformance/candidates/map.mjs \
+  --candidate artifacts/conformance/candidates/events.mjs
+```
+
+In custom-candidate mode **every candidate must pass**; a conformance mismatch exits 1. The default demonstration instead asserts that known mutants are rejected. Candidates must be trusted only as container workloads, not as host build scripts. The supplied build uses esbuild without candidate plugins.
+
+## Common interface
+
+One UTF-8 NDJSON input line starts an independent fresh service instance:
+
+```json
+{"configuration":{"capacity":1,"ids":["alice","bob"]},"commands":[{"kind":"reserve","id":"alice","key":"k0","quantity":1}]}
+```
+
+Exactly one NDJSON output line is required, with no logging on stdout/stderr:
+
+```json
+{"initial":{"bookings":{"alice":{"status":"none","quantity":0},"bob":{"status":"none","quantity":0}},"available":1,"receiptCount":0},"events":[{"command":{"kind":"reserve","id":"alice","key":"k0","quantity":1},"result":"held","view":{"bookings":{"alice":{"status":"held","quantity":1},"bob":{"status":"none","quantity":0}},"available":0,"receiptCount":1}}]}
+```
+
+`interface.ts` contains the wire types only. Each command has `kind`, `id`, `key`, `quantity`; non-reserve commands have quantity **0**. Observations include a booking entry for every configured ID, available inventory and receipt count. Results are statuses, including `key-conflict` rather than an exception. JSON object order is immaterial; event order and JSON types are strict. A whole trace is a sequence of completed public operations, not internal state telemetry.
+
+The finite configuration uses two IDs, three keys, quantities 1/2, capacity 1 and **24 commands**. Only this valid input domain is specified and tested. Keys bind original payloads/results, held and confirmed reservations consume inventory, confirmed/cancelled states are terminal under the policy, and rejected fresh-key requests are recorded. The source of those rules is the TLA+ text, not this prose or the candidate code.
+
+The original persistent Store is preserved. These interchangeable implementations exercise a **sequential, in-memory behavioral interface**, not crash persistence, malformed-input handling, arbitrary identifiers or concurrent invocation/response histories.
+
+## Implementations
+
+- `candidates/map.ts`: mutable maps, retained receipts and cached free capacity.
+- `candidates/events.ts`: append-only command/result events; reconstructs bookings and free capacity.
+- `ReplayMutant`: incorrectly returns current resource status on a duplicate instead of the original response.
+- `DelayedMutant`: correct through three operations, then lies on the fourth. It passes every bounded-depth-three history and still is not conforming in general.
+
+“Correct” candidates pass all checked campaigns. This is **not** an unbounded proof of either TypeScript program.
+
+## No handwritten ticket oracle
+
+`ExportGraph.java` invokes pinned TLC Java APIs to evaluate `Init`, each `Apply(c)`, `Replies` and `Observation`. It deduplicates complete TLA states by structural equality, checks invariants and exports **1,231 reachable states / 29,544 labeled transitions**. It contains no reservation/receipt rules. A normal TLC run independently reports the same number of states. API compatibility, JSON conversion and the exporter are trusted, not formally proved.
+
+`checker.py` does only relation lookup and exact public-trace membership checking. `generate.py` walks the exported relation; it contains no business predicates. This closes the **handwritten oracle** gap for the tested domain, not the universal program-refinement gap.
+
+## Evidence levels
+
+| Campaign | Executed evidence | Claim boundary |
+|---|---|---|
+| Sampled model-based tests | 200 specification walks of length 12, seed 20261224 | Only those observed traces; not a proof or exhaustive test |
+| Exhaustive bounded histories | All 14,425 strings of length 0..3 over 24 inputs | Exhaustive for that alphabet/depth and fresh deterministic runs, not all candidate executions |
+| Specification transition cover | 29,544 shortest-access-path + edge traces | Every abstract edge exercised; candidate hidden states may differ after other histories |
+| TLC graph exploration | All 1,231 reachable states in the configured TLA model | Exhaustive finite specification exploration, not proof of arbitrary TypeScript refinement |
+
+Both positive candidates pass all campaigns. The replay mutant fails all campaigns. The delayed mutant passes bounded depth 3 but fails sampled and transition-cover tests. In particular **100% abstract transition coverage is not a proof of an unknown implementation's complete state space**.
+
+## Trace checking without running candidates
+
+```sh
+python3 conformance/checker.py \
+  --graph artifacts/conformance/graph.json \
+  --requests artifacts/conformance/transition-cover-requests.ndjson \
+  --responses artifacts/conformance/map-transition-cover.ndjson
+```
+
+The checker rejects missing/extra events, wrong outputs, wrong public observations, incorrect echoed commands, extra fields, mismatched initial state and inputs outside the relation. It validates **observed sequential traces**; it does not prove linearizability of overlapping calls, reconstruct missing observations, or infer unobserved internals. A supplied offline graph is a trusted input; the normal verification command regenerates it from the authored specification.
+
+## Candidates cannot change the authority
+
+The host verifier owns the specification, exported graph, requests and verdict. The sandbox mounts **only the single candidate bundle read-only** at `/candidate.mjs`: no checkout, specification, verifier, Docker socket or credentials are mounted. Containers run as UID/GID 65534 with a read-only root filesystem, no network, all capabilities dropped, no-new-privileges, bounded memory/CPU/PIDs/wall time/output, and a small writable `/tmp` tmpfs. Docker runs Node directly, not a candidate-provided shell entrypoint. Timeout cleanup removes the container, not just the client.
+
+An executed sandbox probe verifies bundle/root/spec/verifier write attempts are blocked and spec/verifier/socket reads are unavailable; host digests are also compared before/after. Docker, the host kernel, pinned image, toolchain, trusted verifier and author-controlled specification remain in the trusted computing base. This is not a mathematical defense against kernel/container escape or a malicious host administrator. Read-only isolation protects authority; it does not force an implementation to obey it. Host builds or dependency install hooks from arbitrary candidates are outside the sandbox and must not be trusted/run.
+
+All generated graphs, bundles, test cases, transcripts, failure traces and logs live under ignored `artifacts/conformance/`. No candidate is allowed to supply expected results or modify the verifier's expectations.

@@ -44,7 +44,25 @@
 - `npm ci`, `npm run demo`, complete `npm run verify`, and `npm audit` all pass locally. Thirteen Node tests, all formal positive/negative checks and real OTP pass. No required tools unavailable.
 - Host Flatpak Chrome could not access checkout file://; installed Playwright Chromium instead and documented the issue.
 
-## Complete — final handoff
+## New research extension — closing the refinement gap (in progress)
+
+User requests one implementation-independent source of truth, N interchangeable implementations, an external verifier inaccessible to candidates, and honest separation of sampled tests, bounded exhaustive evidence and refinement proofs. Preserve all original modules.
+
+Planned validated milestones (commit/push each):
+1. TLA+ behavioral specification, TLC-evaluated graph export (no handwritten business oracle), common NDJSON protocol, two independent candidate implementations plus mutants, sandboxed external conformance and trace checker.
+2. Concrete-to-abstract model refinement checks and a mechanically checked unbounded refinement theorem for an explicitly scoped kernel; demonstrate why neither implies a proof of arbitrary TypeScript binaries. Include a delayed mutant that defeats short exhaustive histories.
+3. Ninth interactive tutorial module, findings/API/security documentation, CI integration, full local and remote validation, clean Git audit.
+
+### Extension milestone 1 — validated
+- Added implementation-independent `conformance/spec/TicketBehavior.tla` and shared admission operator. Java adapter evaluates TLA directly through TLC; exports 1,231 exact states and 24 input-labeled successors each (29,544 edges). Normal TLC run cross-checks state count and invariants.
+- Added wire-only interface, independent map/cached-free and event-log candidates, replay mutant and delayed-after-three-operations mutant. Candidate bundles contain no verifier/spec imports.
+- Host-only Python checker/generator uses graph lookup, not business logic or `src/domain.ts`. Strict observed trace checking and custom `--candidate` mode support N compiled bundles.
+- Docker mounts only one read-only candidate bundle, no authority or host checkout, no network/socket, unprivileged user/cap-drop/read-only root with resource limits. Executed sandbox attack probe and before/after authority hashes pass.
+- `npm run build`, `npm run verify:conformance`, offline CLI trace checker and 4 checker unit tests pass. Each good candidate passes 14,425 exhaustive depth-3 histories, 200 sampled length-12 walks and all 29,544 abstract transition-cover tests. Replay mutant rejected everywhere; delayed mutant passes all depth-3 histories and fails longer campaigns, explicitly demonstrating the remaining black-box gap.
+- `conformance/README.md` documents the interface, evidence levels and security/behavior limits. All outputs isolated under artifacts; Python bytecode disabled for these runners.
+- TLAPS 1.5.0 official Linux installer downloaded and installed at `.tools/tlaps`; SHA256 `ebb7a3f271bdb564f74cb0a2767ef7b9ff7045621a9be7c50d363a03c2e6f08a`. `tlapm --version` works. Next: checked unbounded kernel refinement theorem and independent concrete full-domain model for bounded TLC refinement, then ninth tutorial/CI integration.
+
+## Original task — completed handoff
 - Tutorial milestone committed/pushed as `f0d367f`; complete post-commit verification and `scripts/check-hygiene.py --clean` pass with no source-tree outputs or dirty files.
 - Observed remote CI run https://github.com/rfranr/beyond-codegen/actions/runs/51559924204 completed **successfully** on fresh Ubuntu 24.04, including tool installation, full verification, npm audit and clean-tree audit.
 - Remote artifact `tutorial-and-verification-evidence` was published (315,320 bytes) with HTML, screenshots and logs/JSON, not compiler binaries.
