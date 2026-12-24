@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Scoped source proofs, runtime checks and FsCheck properties; not ticket refinement."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -40,6 +41,7 @@ def main():
     kani = ROOT / '.tools/kani-installer/bin/kani'
     if kani.exists():
         env = {**os.environ, 'KANI_HOME': str(ROOT / '.tools/kani')}
+        run('kani-version', [kani, '--version'], ART, env=env, markers=['0.69.0'])
         for variant in ['good', 'bad']:
             work = fresh('kani-' + variant)
             shutil.copy2(SRC / 'rust/admission_proof.rs', work)
@@ -50,11 +52,12 @@ def main():
             (work / 'admission.rs').write_text(source)
             results['kani-' + variant] = run('kani-' + variant, [kani, 'admission_proof.rs'], work, env=env,
                 code=0 if variant == 'good' else 1,
-                markers=['VERIFICATION:- SUCCESSFUL', '0 of 13 failed'] if variant == 'good' else ['VERIFICATION:- FAILED', 'assertion failed: next == free - quantity'])
+                markers=['VERIFICATION:- SUCCESSFUL', '0 of 13 failed', 'CBMC 6.11.0'] if variant == 'good' else ['VERIFICATION:- FAILED', 'assertion failed: next == free - quantity'])
     else:
         results['kani'] = {'status': 'unavailable; run scripts/setup-polyglot-tools.py'}
     jml = ROOT / '.tools/openjml/openjml'
     if jml.exists():
+        run('jml-version', [jml, '--version'], ART, markers=['21.0.30'])
         for variant in ['good', 'bad']:
             work = fresh('jml-' + variant)
             source = (SRC / 'java/Admission.java').read_text()
@@ -65,7 +68,7 @@ def main():
             (work / 'Admission.java').write_text(source)
             results['jml-' + variant] = run('jml-' + variant, [jml, '--esc', '--progress', 'Admission.java'], work,
                 code=0 if variant == 'good' else 6,
-                markers=['Valid:        2', 'Invalid:      0', 'Error:        0'] if variant == 'good' else ['Postcondition', 'Invalid:      1', 'Error:        0'])
+                markers=['Valid:        2', 'Invalid:      0', 'Error:        0', 'z3-5.1.0'] if variant == 'good' else ['Postcondition', 'Invalid:      1', 'Error:        0'])
             shutil.copy2(SRC / 'java/RuntimeCheck.java', work)
             run('rac-build-' + variant, [jml, '--rac', '-d', work, 'Admission.java', 'RuntimeCheck.java'], work)
             invocation = [ROOT / '.tools/openjml/openjml-java', '-Dorg.jmlspecs.openjml.rac=exception', '-cp', work, 'RuntimeCheck']
@@ -82,6 +85,11 @@ def main():
     results['fscheck'] = run('fscheck', ['dotnet', 'run', '--project', 'Properties.fsproj', '-c', 'Release', '--no-restore'], work,
         markers=['receipt replay is stable-Ok, passed 300 tests.', 'positive quantity round trip-Ok, passed 300 tests.',
                  'Receipt-loss negative control: Failed', 'PASS FsCheck: two properties x 300 cases'])
+    results['sourceHashes'] = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
+                               for p in SRC.rglob('*') if p.is_file()}
+    results['versions'] = {'kani': '0.69.0 / CBMC 6.11.0' if 'kani-good' in results else None,
+                           'openjml': '21.0.30 / Z3 5.1.0' if 'jml-good' in results else None,
+                           'fscheck': '3.3.2'}
     results['scope'] = 'Kani: all u32 pairs, quantity > 0, loop-free linked helper. OpenJML: nonnegative int free/positive int quantity linked helper. RAC: one executed pair. FsCheck: generated metamorphic tests, no proof. No complete implementation refinement proof.'
     (ART / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
     if args.require_tools and ('kani' in results or 'jml' in results):

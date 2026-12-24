@@ -22,6 +22,14 @@ python3 scripts/verify-conformance.py \
 
 In custom-candidate mode **every candidate must pass**; a conformance mismatch exits 1. The default demonstration instead asserts that known mutants are rejected. Candidates must be trusted only as container workloads, not as host build scripts. The supplied build uses esbuild without candidate plugins.
 
+## Polyglot executables
+
+The [polyglot experiment](../docs/polyglot-conformance.md) preserves this exact interface, TLA+ source, relation checker and campaigns. Run `npm run verify:polyglot` with Rust/cargo, Java 21 JDK, .NET 8 SDK and Docker to build and judge the TypeScript map baseline plus Rust, F# and Java payloads. Each new language also has a confirmed-cancellation mutant; all three are independently rejected in every campaign. `scripts/verify-polyglot.py` records byte-identical request hashes, source metrics, wall times and per-runtime sandbox probes under ignored `artifacts/polyglot/`.
+
+The existing `sandbox.run_candidate` retains legacy `.mjs` defaults and accepts trusted keyword-only `image` and `argv` for isolated executables. Directory payloads mount read-only at `/candidate`; single legacy bundles mount at `/candidate.mjs`. No additional mounts are accepted, and Docker's entrypoint is explicitly set by the host. Runtime digests and argv are host harness configuration, not candidate-supplied policy. The existing CLI `--candidate` still means a Node bundle; the polyglot runner supplies the new runtime configurations. Do not mount host runtime directories or run arbitrary candidate builds on the host.
+
+Supplementary `npm run verify:polyglot:extra` runs selected Kani/OpenJML arithmetic checks and FsCheck properties after `python3 scripts/setup-polyglot-tools.py`. These are **not a second behavioral oracle** or full-program refinement proof. Their exact assumptions, observed exits and limits are in the report. The optional proof tools are not needed for external conformance.
+
 ## Common interface
 
 One UTF-8 NDJSON input line starts an independent fresh service instance:

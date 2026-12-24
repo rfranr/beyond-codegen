@@ -118,6 +118,36 @@ try {
     assert.match(await page.locator('#conformance-meta').innerText(), /No conformance evidence embedded/);
     assert.match(await page.locator('#conformance-result').innerText(), /no recorded candidate verdict is asserted/);
   }
+  const polyglot = JSON.parse(await page.locator('#polyglot-recorded-evidence').textContent());
+  if (process.argv.includes('--require-polyglot-evidence')) {
+    assert.equal(polyglot.available, true, 'experiment validation requires actual polyglot evidence');
+    assert.ok(polyglot.extra?.['kani-good'] && polyglot.extra?.['jml-good'] && polyglot.extra?.fscheck, 'supplementary evidence missing');
+  }
+  if (polyglot.available) {
+    const stored = JSON.parse(await readFile('artifacts/polyglot/results.json', 'utf8'));
+    assert.deepEqual(polyglot.results, stored, 'embedded results differ from recorded run');
+    if (polyglot.extra) assert.deepEqual(polyglot.extra, JSON.parse(await readFile('artifacts/polyglot/extra/results.json', 'utf8')));
+    assert.equal(await page.locator('[data-polyglot-language]').count(), 4);
+    for (const name of ['typescript', 'rust', 'fsharp', 'java']) {
+      const row = await page.locator(`[data-polyglot-language="${name}"]`).innerText();
+      assert.match(row, /PASS.*14,425/);
+      assert.match(row, /PASS.*29,544/);
+      if (name !== 'typescript') assert.match(row, /REJECTED in all 3 campaigns/);
+    }
+    assert.deepEqual(JSON.parse(await page.locator('#polyglot-failure').textContent()), polyglot.failure);
+    assert.match(polyglot.failure.diagnostic, /invalid-transition/);
+    const extraCount = Object.values(polyglot.extra ?? {}).filter(value => value && typeof value === 'object' && 'exit' in value).length;
+    assert.equal(await page.locator('#polyglot-extra-results tbody tr').count(), extraCount);
+  } else {
+    assert.match(await page.locator('#polyglot-meta').innerText(), /No polyglot evidence embedded/);
+    assert.equal(await page.locator('#polyglot-results').count(), 0);
+  }
+  for (const guard of await page.locator('[data-guard-source]').all()) {
+    const path = await guard.getAttribute('data-guard-source');
+    assert.ok((await readFile(path, 'utf8')).includes((await guard.textContent()).trim()), `stale guard excerpt: ${path}`);
+  }
+  await page.locator('#polyglot-evidence').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'artifacts/tutorial-polyglot.png' });
   await page.locator('#clear-progress').click();
   await page.locator('#overview').scrollIntoViewIfNeeded();
   await mkdir('artifacts', { recursive: true });
@@ -134,5 +164,5 @@ try {
   await page.screenshot({ path: 'artifacts/tutorial-mobile.png' });
   assert.deepEqual(errors, [], 'browser runtime errors');
   assert.deepEqual(requests, [], 'tutorial attempted network access');
-  console.log(`PASS offline file:// tutorial: ${lessonCount} lessons, ${listingCount} exact source listings, ${lessonCount} quizzes, checklist, search, domain playground, race replay, conformance evidence ${evidence.available ? 'present and checked' : 'explicitly absent'}, mobile layout; no runtime errors or network requests.`);
+  console.log(`PASS offline file:// tutorial: ${lessonCount} lessons, ${listingCount} exact source listings, ${lessonCount} quizzes, checklist, search, domain playground, race replay, conformance evidence ${evidence.available ? 'present and checked' : 'explicitly absent'}, polyglot evidence ${polyglot.available ? 'present and checked' : 'explicitly absent'}, mobile layout; no runtime errors or network requests.`);
 } finally { await browser.close(); }

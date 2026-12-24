@@ -70,14 +70,24 @@ def main():
                 raise RuntimeError('Incomplete edge cover')
     if before != runner.protected_files():
         raise RuntimeError('Authority changed during execution')
-    source_hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-                     for p in (ROOT / 'conformance/polyglot').rglob('*') if p.is_file()}
+    source_files = [p for p in (ROOT / 'conformance/polyglot').rglob('*') if p.is_file()]
+    source_files += [ROOT / path for path in ['conformance/candidates/map.ts', 'conformance/candidates/main-map.ts',
+                                              'conformance/candidates/runner.ts', 'conformance/interface.ts']]
+    source_hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in source_files}
+    groups = {
+        'typescript': ['conformance/candidates/map.ts', 'conformance/candidates/main-map.ts', 'conformance/candidates/runner.ts', 'conformance/interface.ts'],
+        'rust': ['conformance/polyglot/rust/main.rs', 'conformance/polyglot/rust/admission.rs'],
+        'java': ['conformance/polyglot/java/TicketCandidate.java', 'conformance/polyglot/java/Admission.java'],
+        'fsharp': ['conformance/polyglot/fsharp/Domain.fs', 'conformance/polyglot/fsharp/Program.fs'],
+    }
+    metrics = {name: {'files': paths, 'physicalLines': sum(len((ROOT / p).read_text().splitlines()) for p in paths),
+                      'sourceBytes': sum((ROOT / p).stat().st_size for p in paths)} for name, paths in groups.items()}
     spec_hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
                    for p in runner.SPEC.iterdir() if p.is_file()}
     (ART / 'results.json').write_text(json.dumps({
         'specStates': len(graph['nodes']), 'inputs': len(graph['commands']),
         'exportSeconds': round(export_seconds, 3), 'build': build, 'sandboxProbes': probes,
-        'sourceHashes': source_hashes, 'specHashes': spec_hashes, 'campaigns': results,
+        'sourceHashes': source_hashes, 'specHashes': spec_hashes, 'campaigns': results, 'sourceMetrics': metrics,
         'timingScope': 'One warm local run; wall time includes container startup, I/O and checker; not a benchmark.'
     }, indent=2) + '\n')
     print('PASS identical specification-derived campaigns: four positive implementations, three rejected mutants')

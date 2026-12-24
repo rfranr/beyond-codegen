@@ -1,6 +1,6 @@
 # Beyond Code Generation
 
-**AI writes the code. Humans define the rules.** A small TypeScript ticket system and **nine hands-on lessons** on specification, proofs, contracts, tests, tracing, recovery, simulation, safe evolution and **independent conformance of interchangeable implementations**—without inventing a general-purpose language.
+**AI writes the code. Humans define the rules.** A small TypeScript ticket system and **ten hands-on lessons** on specification, proofs, contracts, tests, tracing, recovery, simulation, safe evolution and **independent conformance of interchangeable implementations**, including a TypeScript/Rust/F#/Java experiment—without inventing a general-purpose language.
 
 ## Quickstart
 
@@ -12,7 +12,7 @@ npm run demo
 npm run tutorial
 ```
 
-Open **`artifacts/tutorial.html`** directly in a browser. It is a single offline file with embedded explanations, diagrams, actual source code, a working reservation playground, race replay, quizzes and exercises. The ninth lesson includes a specification-versus-candidate trace explorer when actual conformance evidence has been generated; without it, the page explicitly shows evidence as unavailable rather than inventing verdicts. No server, CDN, telemetry backend or external assets are needed. Shell commands shown in the page run in your terminal, not your browser. The browser playground is in-memory; it does not simulate disk durability.
+Open **`artifacts/tutorial.html`** directly in a browser. It is a single offline file with embedded explanations, diagrams, actual source code, a working reservation playground, race replay, quizzes and exercises. The ninth lesson includes a specification-versus-candidate trace explorer when actual conformance evidence has been generated; without it, the page explicitly shows evidence as unavailable rather than inventing verdicts. Lesson 10 adds cross-language architecture diagrams, actual cancellation-guard comparisons and recorded polyglot validation tables. Those tables explicitly report missing evidence until the experiment is run. No server, CDN, telemetry backend or external assets are needed. Shell commands shown in the page run in your terminal, not your browser. The browser playground is in-memory; it does not simulate disk durability.
 
 `npm test` runs the 13 TypeScript tests, including the deliberate-defect checks. `npm run build` type-checks without emitting files. `npm audit` checks locked Node dependencies.
 
@@ -64,6 +64,7 @@ No browser download is needed merely to open the tutorial yourself. Playwright i
 | 7. Deterministic simulation | `node --import tsx --test test/simulation.test.ts` | Six schedules, four mutant violations, exact replay |
 | 8. Migration and rollback | `node --import tsx --test test/migration.test.ts` | 200 round trips; bad availability and destructive rollback refused |
 | 9. External conformance / refinement | `npm run verify:conformance` and `npm run verify:refinement` | Same TLA authority judges N isolated candidates; bounded trace/model checks distinguished from unbounded kernel proof |
+| 10. Polyglot experiment | `npm run verify:polyglot` and `npm run verify:polyglot:extra` | TypeScript/Rust/F#/Java share identical campaigns; three policy mutants rejected; scoped Kani/OpenJML checks and FsCheck properties |
 
 Every negative example is contained in a test or generated copy. A passing suite means the intentional failure was **observed as expected**, not that the mutant is safe. See the [comparison matrix](docs/comparison.md) for precise guarantees, limits and practical costs.
 
@@ -87,6 +88,25 @@ python3 scripts/verify-conformance.py \
 ```
 
 Custom-candidate mode exits nonzero on **any** mismatch. Never execute arbitrary candidate dependency hooks/build scripts on the host. Protocol, offline trace checking, trusted-tool assumptions and limitations are documented in `conformance/README.md`. These new implementations cover a sequential in-memory interface, not the original Store's persistence/concurrency behavior. TLA+ is the behavioral source of truth; an unverified bridge from an arbitrary real program's semantics still prevents a universal refinement claim.
+
+## Polyglot experiment
+
+The [comparative report](docs/polyglot-conformance.md) records implementation sizes, actual validation/timing results, type-model differences, toolchain costs and limitations. All four positive implementations pass the same three campaigns generated from the **unchanged** TLA+ specification. Rust/F#/Java confirmed-cancellation mutants are rejected in every campaign. The original TypeScript and persistent Store remain intact; the new implementations expose only the existing sequential in-memory interface.
+
+With the base prerequisites above, add Rust/cargo/rustup (observed/CI Rust 1.99.1) and roughly **5 GB additional disk**:
+
+```sh
+npm run verify:polyglot
+# Optional supplementary verification, separate from behavioral acceptance:
+python3 scripts/setup-polyglot-tools.py
+npm run verify:polyglot:extra
+# Full original regression + experiment + evidence-bearing HTML/browser tests:
+npm run verify:experiment
+```
+
+The build pulls digest-pinned Java/.NET runtime images and checksum-verifies Gson; Rust dependencies and test-only FsCheck are locked. Candidate containers still have no network or authority mounts. The optional installer pins Kani 0.69.0 and OpenJML 21.0.30; Kani adds a separate Rust compiler/CBMC, and OpenJML includes Java/Z3. Both verified on the observed host. If unavailable, record the limitation with `python3 scripts/verify-polyglot-extra.py` (without `--require-tools`) and continue conformance; the strict npm command does not count unavailable provers as successes.
+
+Kani/OpenJML cover **small admission helpers actually called by the candidates**, not the complete ticket workflow or release binaries. FsCheck supplies generated replay properties, not deductive proof. F# smart constructors and Java RAC illustrate runtime checking. None substitutes for external conformance or closes the universal implementation-refinement gap. The HTML embeds current recorded results and rejects stale source/spec hashes rather than presenting old measurements as new evidence.
 
 ## Reference application
 

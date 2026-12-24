@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import subprocess
 import urllib.request
-import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / '.tools'

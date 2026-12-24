@@ -13,7 +13,7 @@ paths = git('ls-files', '-z').split('\0')
 problems = []
 for name in filter(None, paths):
     path = pathlib.PurePosixPath(name)
-    if any(part in {'obj', 'bin', 'node_modules', '.tools', '__pycache__', 'gnatprove'} for part in path.parts):
+    if any(part in {'obj', 'bin', 'target', 'node_modules', '.tools', '__pycache__', 'gnatprove'} for part in path.parts):
         problems.append(f'generated directory tracked: {name}')
     if path.parts[0] == 'artifacts' and name != 'artifacts/.gitkeep':
         problems.append(f'generated artifact tracked: {name}')

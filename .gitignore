@@ -6,6 +6,7 @@
 
 # Defense in depth against accidental local compiler/IDE output.
 **/obj/
+**/target/
 **/bin/
 **/gnatprove/
 **/.tlacache/
