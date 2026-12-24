@@ -39,7 +39,9 @@ assert not commands['GoodCapacity'].get('solution'), 'Unexpected good-model coun
 assert commands['BrokenCapacity'].get('solution'), 'Alloy missed missing exclusivity constraint'
 print('PASS Alloy witness + bounded no-counterexample + mutant counterexample')
 dafny = tools / 'dafny/dafny'
-run('dafny-good', [dafny, 'run', 'examples/dafny/Admission.dfy'], contains='2 verified, 0 errors')
+good_dafny = art / 'Admission.dfy'
+shutil.copy(root / 'examples/dafny/Admission.dfy', good_dafny)
+run('dafny-good', [dafny, 'run', good_dafny], contains='2 verified, 0 errors')
 bad = art / 'AdmissionBad.dfy'
 bad.write_text((root / 'examples/dafny/Admission.dfy').read_text().replace('next := used + quantity;', 'next := used + quantity + 1;'))
 run('dafny-bad', [dafny, 'verify', bad], 4, 'postcondition')

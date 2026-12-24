@@ -15,6 +15,7 @@
 - GNATprove bundle includes private compiler + gprbuild; no separate compiler needed.
 - `scripts/setup-tools.py` downloads pinned checksum-checked tools. Installer still needs an end-to-end rerun before final validation.
 - Logs/counterexamples regenerated under ignored `artifacts/`; runner never silently skips tools.
+- Follow-up hygiene correction: Dafny generated compiler artifacts were inadvertently included in the milestone commit. Removed in a new commit (history preserved), redirected Dafny execution into `artifacts/`, and reran all formal checks successfully.
 
 ## Next milestones
 3. Property tests, tracing, supervision (TypeScript + real Erlang/OTP), deterministic simulation, migration and rollback.
