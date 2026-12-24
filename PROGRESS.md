@@ -99,3 +99,10 @@ Planned validated milestones (commit/push each):
 - GNATprove uses its bundled private compiler/toolchain; verified and compiled successfully.
 - Official docs researched: TLA+ USE.md, Alloy quickguide/CLI help, Dafny reference, SPARK user's guide, fast-check arbitraries, OTel Node guide, Erlang supervisor principles. Final tutorial must link these sources.
 - User requires commit + push after each validated milestone, no history rewriting. Remote: `origin` → https://github.com/rfranr/beyond-codegen.git.
+
+## Polyglot experiment — checkpoint 0
+- Branch: `experiment/polyglot-conformance` (already selected when task began). Original work retained; task recorded in `TASK-experiment__polyglot-conformance.md`.
+- Inspected NDJSON interface, TLC exporter, relation checker, campaigns and Docker sandbox. Original TLA+ files will remain unchanged. Rust 1.99.1, Java 21 and .NET 8.0.101 are available; prover availability is not yet established.
+- Plan: (1) three typed executables + generalized restricted sandbox + identical positive/negative campaigns; (2) scoped Rust/Java proof experiments and F# generated properties; (3) measured comparative report and offline tutorial, full regression and hygiene.
+- Generated builds, dependencies, logs and transcripts stay under ignored artifacts/ or .tools/. Host builds are only for repository-authored trusted code.
+- Next: implement candidates and executable manifests, run all common campaigns, commit/push validated milestone. No polyglot results claimed yet.
