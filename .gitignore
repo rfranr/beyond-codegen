@@ -1,0 +1,8 @@
+node_modules/
+.tools/
+artifacts/*
+!artifacts/.gitkeep
+*.tmp
+examples/spark/obj/
+examples/spark/gnatprove/
+*.beam
