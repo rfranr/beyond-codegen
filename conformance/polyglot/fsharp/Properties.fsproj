@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors><NuGetAudit>false</NuGetAudit>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetLockFilePath>packages.Properties.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="Domain.fs"/><Compile Include="Properties.fs"/></ItemGroup>
+  <ItemGroup><PackageReference Include="FsCheck" Version="3.3.2"/></ItemGroup>
+</Project>

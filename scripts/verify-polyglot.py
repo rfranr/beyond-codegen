@@ -38,6 +38,21 @@ def main():
         ('java', ART / 'java', {'image': images['java'], 'argv': ['java', '-XX:+UseSerialGC', '-Xmx128m', '-cp', '/candidate:/candidate/gson.jar', 'TicketCandidate']}),
         ('fsharp', ART / 'fsharp', {'image': images['fsharp'], 'argv': ['dotnet', '/candidate/TicketCandidate.dll']}),
     ]
+    probes = []
+    empty = ART / 'empty-input'
+    empty.write_text('')
+    for name, payload, runtime in candidates[1:]:
+        # Trusted probe, same image/payload/resource policy as the real candidate.
+        script = ('test ! -e /var/run/docker.sock && test ! -e /conformance && '
+                  'test ! -e /spec && test ! -e /checker.py && '
+                  '! (echo forbidden > /candidate/.write-probe) 2>/dev/null && '
+                  '! (echo forbidden > /root-write-probe) 2>/dev/null && '
+                  'printf "blocked-and-not-exposed\\n"')
+        output = ART / f'{name}-sandbox-probe.txt'
+        runner.run_candidate(payload, empty, output, image=runtime['image'], argv=['/bin/sh', '-c', script])
+        if output.read_text() != 'blocked-and-not-exposed\n':
+            raise RuntimeError(f'{name} sandbox probe failed')
+        probes.append(name)
     # Same confirmed-cancellation defect in each new language; never special-cased in checker.
     candidates += [(name + '-mutant', path, {**runtime, 'argv': runtime['argv'] + ['--mutant']}) for name, path, runtime in candidates[1:]]
     results = []
@@ -61,7 +76,7 @@ def main():
                    for p in runner.SPEC.iterdir() if p.is_file()}
     (ART / 'results.json').write_text(json.dumps({
         'specStates': len(graph['nodes']), 'inputs': len(graph['commands']),
-        'exportSeconds': round(export_seconds, 3), 'build': build,
+        'exportSeconds': round(export_seconds, 3), 'build': build, 'sandboxProbes': probes,
         'sourceHashes': source_hashes, 'specHashes': spec_hashes, 'campaigns': results,
         'timingScope': 'One warm local run; wall time includes container startup, I/O and checker; not a benchmark.'
     }, indent=2) + '\n')

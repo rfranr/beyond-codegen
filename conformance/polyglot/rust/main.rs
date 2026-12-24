@@ -1,3 +1,4 @@
+mod admission;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
@@ -43,11 +44,13 @@ impl Service {
         }
         let booking = self.bookings.get_mut(&command.id).expect("configured ID");
         let result = match (command.kind, booking.status) {
-            (Kind::Reserve, None) if command.quantity > self.available => SoldOut,
-            (Kind::Reserve, None) => {
-                self.available -= command.quantity;
-                booking.quantity = command.quantity; booking.status = Held; Held
-            }
+            (Kind::Reserve, None) => match admission::remaining(self.available, command.quantity) {
+                std::option::Option::None => SoldOut,
+                Some(next) => {
+                    self.available = next;
+                    booking.quantity = command.quantity; booking.status = Held; Held
+                }
+            },
             (Kind::Reserve, _) => Exists,
             (_, None) => Missing,
             (Kind::Confirm, Cancelled) => InvalidTransition,

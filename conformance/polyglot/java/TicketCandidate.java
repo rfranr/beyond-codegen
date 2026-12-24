@@ -33,8 +33,9 @@ public final class TicketCandidate {
             String result = switch (c.kind()) {
                 case reserve -> {
                     if (!b.status().equals("none")) yield "exists";
-                    if (c.quantity() > available) yield "sold-out";
-                    available -= c.quantity();
+                    int next = Admission.remaining(available, c.quantity());
+                    if (next < 0) yield "sold-out";
+                    available = next;
                     bookings.put(c.id(), new Booking("held", c.quantity()));
                     yield "held";
                 }

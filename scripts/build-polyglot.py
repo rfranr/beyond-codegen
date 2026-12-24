@@ -43,7 +43,7 @@ def main():
         urllib.request.urlretrieve('https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.13.2/gson-2.13.2.jar', jar)
     if hashlib.sha256(jar.read_bytes()).hexdigest() != 'dd0ce1b55a3ed2080cb70f9c655850cda86c206862310009dcb5e5c95265a5e0':
         raise RuntimeError('Gson checksum mismatch')
-    times['java'] = run('build-java', ['javac', '--release', '21', '-Xlint:all', '-Werror', '-cp', jar, '-d', java, SRC / 'java/TicketCandidate.java'])
+    times['java'] = run('build-java', ['javac', '--release', '21', '-Xlint:all', '-Werror', '-cp', jar, '-d', java, SRC / 'java/TicketCandidate.java', SRC / 'java/Admission.java'])
     project = ART / 'fsharp-project'
     project.mkdir(exist_ok=True)
     for path in (SRC / 'fsharp').iterdir():

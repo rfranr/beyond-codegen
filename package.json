@@ -18,6 +18,7 @@
     "verify:conformance": "npm run build:conformance && python3 scripts/verify-conformance.py && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s conformance/tests -v && python3 scripts/check-spec-authority.py",
     "build:polyglot": "PYTHONDONTWRITEBYTECODE=1 python3 scripts/build-polyglot.py",
     "verify:polyglot": "npm run build:conformance && npm run build:polyglot && PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify-polyglot.py",
+    "verify:polyglot:extra": "PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify-polyglot-extra.py --require-tools",
     "verify:otp": "bash scripts/verify-otp.sh",
     "verify": "npm run build && npm test && npm run verify:formal && npm run verify:otp && npm run verify:conformance && npm run verify:refinement && npm run tutorial && npm run test:tutorial -- --require-evidence && python3 scripts/check-hygiene.py"
   },
