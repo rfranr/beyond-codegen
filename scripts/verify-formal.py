@@ -46,14 +46,20 @@ bad = art / 'AdmissionBad.dfy'
 bad.write_text((root / 'examples/dafny/Admission.dfy').read_text().replace('next := used + quantity;', 'next := used + quantity + 1;'))
 run('dafny-bad', [dafny, 'verify', bad], 4, 'postcondition')
 gnatprove = spark / 'bin/gnatprove'
-run('spark-good', [gnatprove, '-P', 'examples/spark/admission.gpr', '-u', 'admission.adb', '--level=1', '--report=all'], contains='all checks proved')
-run('spark-build', [spark / 'libexec/spark/bin/gprbuild', '-P', 'examples/spark/admission.gpr'])
-run('spark-execute', [root / 'examples/spark/obj/main'], contains='SPARK admission examples passed')
-bad_spark = art / 'spark-bad'
-if bad_spark.exists(): shutil.rmtree(bad_spark)
-bad_spark.mkdir()
-for path in (root / 'examples/spark').iterdir():
-    if path.is_file(): shutil.copy(path, bad_spark / path.name)
+def spark_workspace(name):
+    directory = art / name
+    if directory.exists(): shutil.rmtree(directory)
+    directory.mkdir()
+    for path in (root / 'examples/spark').iterdir():
+        if path.suffix in {'.adb', '.ads', '.gpr'}:
+            shutil.copy(path, directory / path.name)
+    return directory
+
+good_spark = spark_workspace('spark-good')
+run('spark-good', [gnatprove, '-P', good_spark / 'admission.gpr', '-u', 'admission.adb', '--level=1', '--report=all'], contains='all checks proved')
+run('spark-build', [spark / 'libexec/spark/bin/gprbuild', '-P', good_spark / 'admission.gpr'])
+run('spark-execute', [good_spark / 'obj/main'], contains='SPARK admission examples passed')
+bad_spark = spark_workspace('spark-bad')
 body = bad_spark / 'admission.adb'
 body.write_text(body.read_text().replace('Used := Used + Quantity;', 'Used := Used + Quantity + 1;'))
 run('spark-bad', [gnatprove, '-P', bad_spark / 'admission.gpr', '-u', 'admission.adb', '--level=1', '--report=all', '--checks-as-errors=on'], 1, 'postcondition might fail')

@@ -1,8 +1,30 @@
-node_modules/
-.tools/
-artifacts/*
-!artifacts/.gitkeep
-*.tmp
-examples/spark/obj/
-examples/spark/gnatprove/
+# All generated lab outputs live here; retain only the empty-directory marker.
+/artifacts/*
+!/artifacts/.gitkeep
+/.tools/
+/node_modules/
+
+# Defense in depth against accidental local compiler/IDE output.
+**/obj/
+**/bin/
+**/gnatprove/
+**/__pycache__/
+*.py[cod]
+*.o
+*.ali
 *.beam
+*.dll
+*.exe
+*.pdb
+*.class
+*.jar
+*.cache
+*.tmp
+*.csproj.nuget.*
+*.deps.json
+*.runtimeconfig.json
+*_TTrace_*
+.vs/
+.vscode/
+.idea/
+.DS_Store

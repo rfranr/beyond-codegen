@@ -17,6 +17,14 @@
 - Logs/counterexamples regenerated under ignored `artifacts/`; runner never silently skips tools.
 - Follow-up hygiene correction: Dafny generated compiler artifacts were inadvertently included in the milestone commit. Removed in a new commit (history preserved), redirected Dafny execution into `artifacts/`, and reran all formal checks successfully.
 
+## Repository hygiene follow-up (user-requested, validated)
+- Audited every tracked path and file; only manually authored source/specifications and project metadata remain tracked. Earlier generated Dafny files were removed in commit `e9b7d8e` without rewriting history.
+- Strengthened `.gitignore` for compiler binaries, obj/bin/prover directories, caches, TLC traces and machine-local IDE files.
+- Both good and mutant SPARK projects now run from copied sources under ignored `artifacts/`, matching Dafny/TLC/Alloy output isolation. Removed old local source-tree outputs.
+- Added `scripts/check-hygiene.py` (`--clean` also checks Git status).
+- Revalidated `npm ci`, TypeScript build, 5 core tests, all formal checks; `examples/` contains only authored sources afterward. Post-commit rerun must confirm clean status.
+- Runtime milestone work is safely stashed as `in-progress runtime tutorial milestone; paused for hygiene review`; restore it after the cleanup commit is pushed and the clean-tree check passes.
+
 ## Next milestones
 3. Property tests, tracing, supervision (TypeScript + real Erlang/OTP), deterministic simulation, migration and rollback.
 4. Offline interactive HTML, README, comparison matrix, CI, full validation report.
