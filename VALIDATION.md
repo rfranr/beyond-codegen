@@ -119,3 +119,5 @@ Reproduce with the additional Rust/Java/.NET prerequisites and `python3 scripts/
 - Full original TypeScript/formal/OTP/conformance/refinement regression still passes. No universal actual-program refinement or cross-language performance/readability winner is claimed.
 
 Actual machine-readable data: ignored `artifacts/polyglot/{results.json,build-results.json,*-failure.json}` and `artifacts/polyglot/extra/{results.json,*.log}`. The offline HTML embeds those records at build time; a fresh Node-only build explicitly reports absent evidence. CI uses the existing workflow to run the full experiment and publish compact evidence/HTML, not binaries or complete large transcript sets.
+
+Fresh remote validation: [GitHub Actions run 51637760705](https://github.com/rfranr/beyond-codegen/actions/runs/51637760705) for commit `906df2f` completed **successfully**, including both tool installers, Rust setup, all experiment/base checks, npm audit and clean-tree audit on Ubuntu 24.04. Published `tutorial-and-verification-evidence` artifact: 922,466 bytes. This is executed CI evidence, not a workflow-only claim.
