@@ -44,11 +44,13 @@
 - `npm ci`, `npm run demo`, complete `npm run verify`, and `npm audit` all pass locally. Thirteen Node tests, all formal positive/negative checks and real OTP pass. No required tools unavailable.
 - Host Flatpak Chrome could not access checkout file://; installed Playwright Chromium instead and documented the issue.
 
-## Remaining finalization
-- Commit/push the validated tutorial milestone (include all authored docs, scripts, sources; never generated HTML or binaries).
-- Rerun complete verification after commit and require `scripts/check-hygiene.py --clean`.
-- Check the newly added remote GitHub Actions run if available; record actual outcome without claiming an unobserved pass.
-- Keep committing/pushing validated follow-up fixes; preserve history. Final response should point to README and `artifacts/tutorial.html`.
+## Complete — final handoff
+- Tutorial milestone committed/pushed as `f0d367f`; complete post-commit verification and `scripts/check-hygiene.py --clean` pass with no source-tree outputs or dirty files.
+- Observed remote CI run https://github.com/rfranr/beyond-codegen/actions/runs/51559924204 completed **successfully** on fresh Ubuntu 24.04, including tool installation, full verification, npm audit and clean-tree audit.
+- Remote artifact `tutorial-and-verification-evidence` was published (315,320 bytes) with HTML, screenshots and logs/JSON, not compiler binaries.
+- No remaining implementation steps or unavailable required tools. Generated local tutorial: `artifacts/tutorial.html`; entry point: `README.md`; exact claims: `VALIDATION.md` and `docs/comparison.md`.
+- All milestones and hygiene fixes were committed/pushed normally; shared history was never rewritten. The generated Dafny files accidentally included in `1ca941f` were removed in follow-up commits, not hidden by rewriting history.
+- For future work, run `npm ci`, `npm run verify`, and (after committing authored changes) `python3 scripts/check-hygiene.py --clean`. Tool bootstrap and browser prerequisites are in README. No stash remains.
 
 ## Local tools / environment
 - `.tools/` is intentionally untracked. Already downloaded: TLA+ 1.8.0 jar, Alloy 6.2.0 jar, Dafny 4.11.0 distribution, GNATprove FSF 16.2.0 bundle.

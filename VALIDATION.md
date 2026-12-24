@@ -60,4 +60,8 @@ Not validated or claimed:
 - A probability of production correctness from generated histories or schedule counts.
 - Browser support beyond the observed Chromium run. Local storage may be disabled; the page falls back to a nonpersistent checklist.
 
-CI is defined in `.github/workflows/verify.yml` with commit-pinned official actions and the same complete lab commands. Its remote execution status must be checked in GitHub Actions; a local pass does not by itself prove a remote run passed.
+## Observed remote CI
+
+GitHub Actions run [51559924204](https://github.com/rfranr/beyond-codegen/actions/runs/51559924204) completed **successfully** for tutorial commit `f0d367f`. On a fresh Ubuntu 24.04 runner it installed the pinned tools, pulled OTP, installed Chromium, ran the demo and full verification, passed npm audit and the clean-tree check, and published `tutorial-and-verification-evidence` (HTML, screenshots, logs and JSON; no compiler binaries).
+
+CI is defined in `.github/workflows/verify.yml` with commit-pinned official actions and the same complete lab commands. This remote success is observed independently of the local run; future runs and environment changes still need their own results.
