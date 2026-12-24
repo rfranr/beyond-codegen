@@ -72,5 +72,9 @@ export class Store {
       finally { span.end(); }
     });
   }
-  async close(): Promise<void> { await this.tail; this.closed = true; owners.delete(this.path); }
+  async close(): Promise<void> {
+    await this.tail;
+    if (this.closed) return;
+    this.closed = true; owners.delete(this.path);
+  }
 }

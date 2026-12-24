@@ -22,11 +22,18 @@
 - Strengthened `.gitignore` for compiler binaries, obj/bin/prover directories, caches, TLC traces and machine-local IDE files.
 - Both good and mutant SPARK projects now run from copied sources under ignored `artifacts/`, matching Dafny/TLC/Alloy output isolation. Removed old local source-tree outputs.
 - Added `scripts/check-hygiene.py` (`--clean` also checks Git status).
-- Revalidated `npm ci`, TypeScript build, 5 core tests, all formal checks; `examples/` contains only authored sources afterward. Post-commit rerun must confirm clean status.
-- Runtime milestone work is safely stashed as `in-progress runtime tutorial milestone; paused for hygiene review`; restore it after the cleanup commit is pushed and the clean-tree check passes.
+- Revalidated `npm ci`, TypeScript build, 5 core tests, all formal checks; `examples/` contains only authored sources afterward. Post-commit rerun confirmed clean status; cleanup pushed as `468d25b`.
+- Restored the paused runtime work after the cleanup, reran build/tests/OTP and hygiene successfully.
 
-## Next milestones
-3. Property tests, tracing, supervision (TypeScript + real Erlang/OTP), deterministic simulation, migration and rollback.
+## Milestone 3 — runtime verification and recovery (validated)
+- TypeScript build and 13 tests pass, including 300 independent-oracle command histories, 200 migration round trips, fast-check shrinking to quantity 4, trace parent/error assertions, all 6 two-client schedules and defect detection, bounded supervision, offline upgrade and guarded byte-exact rollback.
+- Actual SIGKILL child-process tests validate reopen/retry at before-rename and committed-but-unacknowledged boundaries. Not physical power-loss testing.
+- `npm run verify:otp` compiles real Erlang modules with warnings as errors, checks permanent restart + restored durable count, and detects the temporary-child mutant.
+- Runtime artifacts (property counterexample, exact replay schedule, OpenTelemetry JSON, OTP beams/log) all stay under `artifacts/`.
+- `npm ci`, `npm run build`, `npm test`, `npm run verify:otp`, `scripts/check-hygiene.py` pass; no npm audit advisories.
+- fast-check 5 has async `assert`, no `check`; tests await assertions and use a reporting plugin for the intentionally failing property. OTel 3 uses consolidated `TracerProvider` and processor options.
+
+## Next milestone
 4. Offline interactive HTML, README, comparison matrix, CI, full validation report.
 
 ## Local tools / environment
