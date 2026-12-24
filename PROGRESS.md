@@ -13,7 +13,7 @@
 - Dafny: 2 verified / 0 errors; executable examples pass; +1 mutant rejected with postcondition errors (exit 4).
 - SPARK: 3 checks proved; compiled executable passes; +1 mutant rejected with postcondition failure (exit 1).
 - GNATprove bundle includes private compiler + gprbuild; no separate compiler needed.
-- `scripts/setup-tools.py` downloads pinned checksum-checked tools. Installer still needs an end-to-end rerun before final validation.
+- `scripts/setup-tools.py` downloads pinned checksum-checked tools. End-to-end reinstall now validated; read-only compiler files required fresh staging extraction rather than in-place overwrite.
 - Logs/counterexamples regenerated under ignored `artifacts/`; runner never silently skips tools.
 - Follow-up hygiene correction: Dafny generated compiler artifacts were inadvertently included in the milestone commit. Removed in a new commit (history preserved), redirected Dafny execution into `artifacts/`, and reran all formal checks successfully.
 
@@ -33,8 +33,22 @@
 - `npm ci`, `npm run build`, `npm test`, `npm run verify:otp`, `scripts/check-hygiene.py` pass; no npm audit advisories.
 - fast-check 5 has async `assert`, no `check`; tests await assertions and use a reporting plugin for the intentionally failing property. OTel 3 uses consolidated `TracerProvider` and processor options.
 
-## Next milestone
-4. Offline interactive HTML, README, comparison matrix, CI, full validation report.
+## Milestone 4 — complete tutorial and full local validation
+- Authored `tutorial/content.mjs`, `tutorial/template.html`, `tutorial/browser.ts`; built self-contained `artifacts/tutorial.html` (ignored, deliberately not committed as a generated artifact).
+- Eight modules each explain a problem, concrete failure, executable technique, intentional defect, guarantee boundary, comparison, exercise with answer and interactive quiz.
+- Bundled real domain/simulator code powers the playground and race explorer. All 29 source listings are embedded from current files. No CDN/assets/network needed.
+- Real Playwright Chromium file:// tests pass offline: all eight quizzes, exact embedded-source checks, checklist persistence, search, duplicate/conflict/transition/capacity playground paths, both race policies and mobile overflow check. Screenshots visually reviewed.
+- Full README with API, prerequisites, troubleshooting; comparison matrix, CONTRIBUTING, MIT LICENSE, and authored VALIDATION report added.
+- CI workflow pins official actions to release commit SHAs; installs Linux prerequisites, verifies the full lab, checks clean status and publishes HTML + evidence without compiler binaries.
+- Installer rerun passed all pinned checksums. It now handles read-only tool library files by extracting in a fresh directory.
+- `npm ci`, `npm run demo`, complete `npm run verify`, and `npm audit` all pass locally. Thirteen Node tests, all formal positive/negative checks and real OTP pass. No required tools unavailable.
+- Host Flatpak Chrome could not access checkout file://; installed Playwright Chromium instead and documented the issue.
+
+## Remaining finalization
+- Commit/push the validated tutorial milestone (include all authored docs, scripts, sources; never generated HTML or binaries).
+- Rerun complete verification after commit and require `scripts/check-hygiene.py --clean`.
+- Check the newly added remote GitHub Actions run if available; record actual outcome without claiming an unobserved pass.
+- Keep committing/pushing validated follow-up fixes; preserve history. Final response should point to README and `artifacts/tutorial.html`.
 
 ## Local tools / environment
 - `.tools/` is intentionally untracked. Already downloaded: TLA+ 1.8.0 jar, Alloy 6.2.0 jar, Dafny 4.11.0 distribution, GNATprove FSF 16.2.0 bundle.

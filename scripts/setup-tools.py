@@ -5,7 +5,8 @@ import pathlib
 import platform
 import subprocess
 import tarfile
-import zipfile
+import shutil
+import tempfile
 
 root = pathlib.Path(__file__).resolve().parents[1]
 tools = root / '.tools'
@@ -18,19 +19,32 @@ assets = [
     ('https://github.com/dafny-lang/dafny/releases/download/v4.11.0/dafny-4.11.0-x64-ubuntu-22.04.zip', 'dafny.zip', 'a46a9ff7cdd720f7955854c78e95df13f4cfe6b80691b05f8654fe19e8267179'),
     ('https://github.com/alire-project/GNAT-FSF-builds/releases/download/gnatprove-16.2.0-1/gnatprove-x86_64-linux-16.2.0-1.tar.gz', 'spark.tar.gz', 'dd9f64eb8c42cbac6344564e9197c2d4b4a7180db5aecbe7313c8a68f2099597'),
 ]
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
 for url, name, expected in assets:
     path = tools / name
-    print('Downloading and checking', name, flush=True)
-    subprocess.run(['curl', '-fL', '--retry', '3', '-o', str(path), url], check=True)
-    if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
-        path.unlink()
-        raise SystemExit(f'Checksum mismatch: {name}')
-    if name.endswith('.zip'):
-        # unzip preserves the executable permission bits used by Dafny/Z3.
-        subprocess.run(['unzip', '-qo', str(path), '-d', str(tools)], check=True)
-        path.unlink()
-    elif name.endswith('.tar.gz'):
-        with tarfile.open(path) as archive:
-            archive.extractall(tools, filter='data')
+    print('Checking', name, flush=True)
+    if not path.exists() or digest(path) != expected:
+        download = tools / (name + '.download')
+        subprocess.run(['curl', '-fL', '--retry', '3', '-o', str(download), url], check=True)
+        if digest(download) != expected:
+            download.unlink()
+            raise SystemExit(f'Checksum mismatch: {name}')
+        download.replace(path)
+    if name.endswith(('.zip', '.tar.gz')):
+        # Fresh extraction also makes reruns safe with read-only compiler library files.
+        directory = 'dafny' if name.endswith('.zip') else 'gnatprove-x86_64-linux-16.2.0-1'
+        with tempfile.TemporaryDirectory(dir=tools) as staging:
+            if name.endswith('.zip'):
+                # unzip preserves the executable permission bits used by Dafny/Z3.
+                subprocess.run(['unzip', '-qo', str(path), '-d', staging], check=True)
+            else:
+                with tarfile.open(path) as archive:
+                    archive.extractall(staging, filter='data')
+            target = tools / directory
+            if target.exists(): shutil.rmtree(target)
+            shutil.move(str(pathlib.Path(staging) / directory), target)
         path.unlink()
 print('Tools installed. Run npm run verify:formal')

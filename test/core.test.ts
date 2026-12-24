@@ -39,7 +39,10 @@ test('concurrent buyers and duplicates share one queue; recovery retains results
     assert.equal((await store.execute(reserve('0'))).status, 'held');
     const snap = store.snapshot(); snap.capacity = 999;
     assert.equal(store.snapshot().capacity, 3);
+    const previousOwner = store;
     await store.close(); store = await Store.create(path, 3);
+    await previousOwner.close(); // Double close must not release the replacement owner's guard.
+    await assert.rejects(Store.create(path, 3), /already owned/);
     assert.equal((await store.execute(reserve('19'))).status, 'sold-out');
     assert.equal(store.snapshot().receipts.length, 20);
   } finally { await store.close(); }

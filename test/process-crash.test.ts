@@ -12,11 +12,13 @@ test('SIGKILL process at both injected persistence boundaries; new process owner
     const child = fork('examples/crash-worker.ts', [path, fault], { execArgv: ['--import', 'tsx'], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
     try {
       await new Promise<void>((resolve, reject) => {
-        child.once('error', reject);
-        child.once('exit', code => reject(new Error(`Worker exited before kill: ${code}`)));
+        const deadline = setTimeout(() => reject(new Error('Worker did not reach persistence boundary')), 5000);
+        child.once('error', error => { clearTimeout(deadline); reject(error); });
+        child.once('exit', code => { clearTimeout(deadline); reject(new Error(`Worker exited before kill: ${code}`)); });
         child.once('message', message => {
-          assert.equal((message as { ready: boolean }).ready, true);
-          resolve();
+          clearTimeout(deadline);
+          if ((message as { ready: boolean }).ready !== true) reject(new Error('Unexpected worker message'));
+          else resolve();
         });
       });
       const exited = new Promise<NodeJS.Signals | null>(resolve => child.once('exit', (_code, signal) => resolve(signal)));
