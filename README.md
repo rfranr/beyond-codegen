@@ -1,6 +1,6 @@
 # Beyond Code Generation
 
-**AI writes the code. Humans define the rules.** A small TypeScript ticket system and eight hands-on lessons on specification, proofs, contracts, tests, tracing, recovery, simulation and safe evolution—without inventing a general-purpose language.
+**AI writes the code. Humans define the rules.** A small TypeScript ticket system and **nine hands-on lessons** on specification, proofs, contracts, tests, tracing, recovery, simulation, safe evolution and **independent conformance of interchangeable implementations**—without inventing a general-purpose language.
 
 ## Quickstart
 
@@ -12,7 +12,7 @@ npm run demo
 npm run tutorial
 ```
 
-Open **`artifacts/tutorial.html`** directly in a browser. It is a single offline file with embedded explanations, diagrams, actual source code, a working reservation playground, race replay, quizzes and exercises. No server, CDN, telemetry backend or external assets are needed. Shell commands shown in the page run in your terminal, not your browser. The browser playground is in-memory; it does not simulate disk durability.
+Open **`artifacts/tutorial.html`** directly in a browser. It is a single offline file with embedded explanations, diagrams, actual source code, a working reservation playground, race replay, quizzes and exercises. The ninth lesson includes a specification-versus-candidate trace explorer when actual conformance evidence has been generated; without it, the page explicitly shows evidence as unavailable rather than inventing verdicts. No server, CDN, telemetry backend or external assets are needed. Shell commands shown in the page run in your terminal, not your browser. The browser playground is in-memory; it does not simulate disk durability.
 
 `npm test` runs the 13 TypeScript tests, including the deliberate-defect checks. `npm run build` type-checks without emitting files. `npm audit` checks locked Node dependencies.
 
@@ -21,21 +21,22 @@ Open **`artifacts/tutorial.html`** directly in a browser. It is a single offline
 The full reproducible environment is **Linux x86_64** with:
 
 - Node.js 24+, npm, Python 3.12+, `curl`, `unzip` and Git.
-- Java 21 and .NET **8 SDK**, not only the .NET runtime (Dafny executable example).
-- Docker with permission to run containers, for the pinned official Erlang/OTP 27 image.
+- Java 21 **JDK** (`java` and `javac`) and .NET **8 SDK**, not only the .NET runtime (Dafny executable example).
+- Docker with permission to run containers, for pinned official Erlang/OTP 27 and isolated Node 24 candidate images.
 - Internet access for the initial npm/tool/image downloads and possibly the first .NET restore. Subsequent examples use local tools; documentation links are optional further reading.
-- About **4 GB free disk** for dependencies, tools and generated output. The GNATprove archive alone is about 471 MB compressed.
+- About **6 GB free disk** for dependencies, tools and generated output. The GNATprove archive alone is about 471 MB compressed.
 
 ```sh
 python3 scripts/setup-tools.py
-# Pull before execution: OTP test containers have networking disabled.
+# Pull before execution: both test and candidate containers have networking disabled.
 docker pull erlang:27-alpine@sha256:3a90f724a62532963b322d43ea0f3189e33c0279b783ee80566fe1e07892abe6
+docker pull node:24-bookworm-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205
 npm run verify
 ```
 
-The installer checks pinned release SHA-256 digests and installs tools under ignored `.tools/` without root. It intentionally supports Linux x86_64 only; use a compatible Linux VM for the full lab on other hosts. Tool versions: TLA+ 1.8.0, Alloy 6.2.0, Dafny 4.11.0, GNATprove FSF 16.2.0. Exact Node versions are in `package-lock.json`; runtime observations and limitations are in [VALIDATION.md](VALIDATION.md).
+The installer checks pinned release SHA-256 digests and installs tools under ignored `.tools/` without root. It intentionally supports Linux x86_64 only; use a compatible Linux VM for the full lab on other hosts. Tool versions: TLA+ 1.8.0, Alloy 6.2.0, Dafny 4.11.0, GNATprove FSF 16.2.0 and TLAPS 1.5.0. Existing base-tool installations can run `python3 scripts/setup-tools.py --refinement-only` to add just TLAPS. Exact Node versions are in `package-lock.json`; runtime observations and limitations are in [VALIDATION.md](VALIDATION.md).
 
-**Missing tools are failures, never silent skips.** `npm run verify` type-checks, runs TypeScript tests, builds the HTML, checks it in a real browser, runs formal tools and real OTP, and audits repository hygiene. The formal runner requires the expected diagnostics/receipts as well as exit codes; a broken parser is not counted as detecting a defect.
+**Missing tools are failures, never silent skips.** `npm run verify` type-checks, runs TypeScript tests, original formal tools/OTP, external conformance campaigns, checker unit tests, a specification-only policy mutation and scoped refinement checks/proofs, then builds/checks the HTML with actual evidence in a real browser and audits repository hygiene. The formal runner requires the expected diagnostics/receipts as well as exit codes; a broken parser is not counted as detecting a defect.
 
 ### Browser validation
 
@@ -62,8 +63,30 @@ No browser download is needed merely to open the tutorial yourself. Playwright i
 | 6. Supervision | `node --import tsx --test test/recovery.test.ts test/process-crash.test.ts` and `npm run verify:otp` | Durable retry, actual SIGKILL recovery, real OTP restart and temporary-child defect |
 | 7. Deterministic simulation | `node --import tsx --test test/simulation.test.ts` | Six schedules, four mutant violations, exact replay |
 | 8. Migration and rollback | `node --import tsx --test test/migration.test.ts` | 200 round trips; bad availability and destructive rollback refused |
+| 9. External conformance / refinement | `npm run verify:conformance` and `npm run verify:refinement` | Same TLA authority judges N isolated candidates; bounded trace/model checks distinguished from unbounded kernel proof |
 
 Every negative example is contained in a test or generated copy. A passing suite means the intentional failure was **observed as expected**, not that the mutant is safe. See the [comparison matrix](docs/comparison.md) for precise guarantees, limits and practical costs.
+
+## The refinement-gap research module
+
+The original eight modules remain intact; their model/implementation gaps were not retroactively declared solved. The new [research findings](docs/refinement-findings.md) and [conformance guide](conformance/README.md) address the central question directly:
+
+- **Authority:** implementation-independent `conformance/spec/TicketBehavior.tla`; input vocabulary and admission arithmetic in separate specification modules.
+- **Independent oracle:** TLC evaluates the specification into 1,231 reachable states / 24 inputs / 29,544 edges. The exporter/checker contain no ticket business logic and import no candidate implementation.
+- **Interchangeability:** wire-only NDJSON interface; independent map/cached-inventory and event-log candidates, an adapter for the original generated pure domain API, plus replay and delayed-failure mutants. No common implementation logic is used as the verifier.
+- **Authority isolation:** each container receives only one read-only candidate bundle, public configuration and inputs. It has no specification, verifier, checkout or Docker-socket mount; an executed attack probe tests this boundary. Host tools/kernel/runtime remain trusted.
+- **Observed evidence:** all three positive candidates pass all 14,425 length-0..3 histories, 200 sampled length-12 walks and all 29,544 abstract transition-cover tests. The replay mutant fails; the delayed mutant passes every short history and fails longer tests. A specification-only policy change changes the verdict without candidate/verifier edits.
+- **Refinement scope:** TLC checks an independent concrete model against the same abstract spec over 6,962 states; **TLAPS proves an unbounded admission-kernel refinement theorem (31 obligations)**. Neither is silently claimed as a universal proof of the actual TypeScript programs.
+
+To judge N already-built self-contained `.mjs` implementations without changing the verifier:
+
+```sh
+python3 scripts/verify-conformance.py \
+  --candidate artifacts/conformance/candidates/map.mjs \
+  --candidate artifacts/conformance/candidates/events.mjs
+```
+
+Custom-candidate mode exits nonzero on **any** mismatch. Never execute arbitrary candidate dependency hooks/build scripts on the host. Protocol, offline trace checking, trusted-tool assumptions and limitations are documented in `conformance/README.md`. These new implementations cover a sequential in-memory interface, not the original Store's persistence/concurrency behavior. TLA+ is the behavioral source of truth; an unverified bridge from an arbitrary real program's semantics still prevents a universal refinement claim.
 
 ## Reference application
 
@@ -114,9 +137,10 @@ These are standalone **offline maintenance** examples: stop all writers first. T
 - `src/`: domain, durable Store, demo, OTP-inspired retry and migration kernels.
 - `examples/`: authored TLA+, Alloy, Dafny, SPARK, real Erlang and deterministic simulator sources.
 - `test/`: executable positive examples and assertions that deliberate defects are detected.
+- `conformance/`: external TLA authority, wire interface, independent candidates, generic checker/generators, sandbox and proof sources; see its README.
 - `tutorial/`: authored lesson content, HTML template and browser interaction source.
 - `scripts/`: checksum-checked tools, formal/OTP/browser runners, HTML builder and hygiene audit.
-- `docs/comparison.md`, `VALIDATION.md`: guarantee boundaries and observed execution.
+- `docs/comparison.md`, `docs/refinement-findings.md`, `VALIDATION.md`: guarantee boundaries, research findings and observed execution.
 - `.tools/`, `node_modules/`, `artifacts/`: local ignored tools/dependencies/output. All compiler output, mutated sources, traces, receipts, beams and the built tutorial live in `artifacts/`, never among the authored examples.
 
 To check that verification did not dirty a committed checkout:
@@ -133,7 +157,9 @@ The build leaves authored files untouched. CI performs the full lab and the clea
 |---|---|
 | Missing `.tools/` binary/JAR | Run `python3 scripts/setup-tools.py`; requires Linux x86_64, curl/unzip and download access. |
 | Dafny verifies but cannot execute | Install the .NET 8 SDK; check `dotnet --list-sdks`. Initial restore may require network access. |
-| OTP image unavailable or Docker denied | Start Docker, obtain container permission and pull the pinned image before rerunning `npm run verify:otp`. |
+| OTP/candidate image unavailable or Docker denied | Start Docker, obtain container permission and pull both pinned images before rerunning verification. |
+| Missing TLAPS or backend | Run `python3 scripts/setup-tools.py --refinement-only`; the runner configures the bundled SMT/temporal backends. Proof caches are not accepted as a substitute for execution. |
+| Ninth lesson says no evidence is embedded | Run `npm run verify:conformance` then `npm run tutorial`; the Node-only quickstart intentionally does not invent recorded conformance results. |
 | Browser executable missing / host sandbox reports `ERR_FILE_NOT_FOUND` | Run `npx playwright install chromium`, or set `CHROME_PATH` to an unsandboxed browser able to read the checkout. Flatpak host browsers may hide repository paths. |
 | Snapshot failed / key conflict | Close and reopen after persistence failure; retry the identical payload/key. A key conflict is a business caller error, not a transient failure. |
 | Corrupt snapshot or v2 rejected by Store | Do not delete business data to silence the error. Inspect bytes; use the documented stopped-writer rollback only within its guard. |

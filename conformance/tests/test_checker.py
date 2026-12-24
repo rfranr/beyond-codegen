@@ -7,7 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'conformance'))
 from checker import Oracle, Mismatch, check_files
-from generate import transition_cover
+from generate import bounded, sampled, transition_cover
 
 
 class CheckerTests(unittest.TestCase):
@@ -56,6 +56,14 @@ class CheckerTests(unittest.TestCase):
             if edit == 'bad-target': graph['nodes'][0]['edges'][0]['to'] = -1
             with self.subTest(edit=edit), self.assertRaises(ValueError):
                 Oracle(graph)
+
+    def test_generation_is_independent_of_exporter_edge_order(self):
+        changed = copy.deepcopy(self.graph)
+        changed['commands'].reverse()
+        for node in changed['nodes']: node['edges'].reverse()
+        self.assertEqual(list(bounded(self.graph, 2)), list(bounded(changed, 2)))
+        self.assertEqual(list(sampled(self.graph)), list(sampled(changed)))
+        self.assertEqual(list(transition_cover(self.graph)), list(transition_cover(changed)))
 
     def test_generation_covers_every_exported_edge(self):
         cover = list(transition_cover(self.graph))

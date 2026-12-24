@@ -98,16 +98,16 @@ def main():
         raise RuntimeError('Sandbox write/read isolation probe failed')
     results = []
     directory = ART / 'candidates'
-    candidates = args.candidate or [directory / 'map.mjs', directory / 'events.mjs', directory / 'replay-mutant.mjs', directory / 'delayed-mutant.mjs']
+    candidates = args.candidate or [directory / 'map.mjs', directory / 'events.mjs', directory / 'reference.mjs', directory / 'replay-mutant.mjs', directory / 'delayed-mutant.mjs']
     for bundle in candidates:
         for campaign in campaigns:
             result = check_campaign(oracle, bundle.resolve(), campaign, ART / f'{campaign}-requests.ndjson')
             results.append(result)
             if not args.candidate:
-                expected = bundle.stem in {'map', 'events'} or (bundle.stem == 'delayed-mutant' and campaign == 'bounded-depth-3')
+                expected = bundle.stem in {'map', 'events', 'reference'} or (bundle.stem == 'delayed-mutant' and campaign == 'bounded-depth-3')
                 if result['conforms'] != expected:
                     raise RuntimeError('Demonstration did not produce its expected positive/negative result')
-                if expected and bundle.stem in {'map', 'events'} and campaign == 'transition-cover':
+                if expected and bundle.stem in {'map', 'events', 'reference'} and campaign == 'transition-cover':
                     if result['coveredEdges'] != len(graph['nodes']) * len(graph['commands']):
                         raise RuntimeError('Transition cover missed specification edges')
     if before != protected_files():

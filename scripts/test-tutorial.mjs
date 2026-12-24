@@ -5,6 +5,9 @@ import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
+import { lessons } from '../tutorial/content.mjs';
+const lessonCount = lessons.length;
+const listingCount = lessons.reduce((count, lesson) => count + lesson.files.length, 4);
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 let executablePath = process.env.CHROME_PATH;
 if (!executablePath && !existsSync(chromium.executablePath())) {
@@ -22,8 +25,8 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(pathToFileURL(resolve('artifacts/tutorial.html')).href);
   assert.equal(await page.title(), 'Beyond Code Generation · A verification field guide');
-  assert.equal(await page.locator('article[data-lesson]').count(), 8);
-  assert.equal(await page.locator('.source').count(), 29);
+  assert.equal(await page.locator('article[data-lesson]').count(), lessonCount);
+  assert.equal(await page.locator('.source').count(), listingCount);
   assert.equal(await page.locator('script[src], link[rel=stylesheet], img, audio, video, iframe').count(), 0);
   const ids = await page.locator('[id]').evaluateAll(nodes => nodes.map(n => n.id));
   assert.equal(new Set(ids).size, ids.length, 'duplicate HTML IDs');
@@ -34,10 +37,10 @@ try {
   await page.locator('#lesson-search').fill('this-query-matches-no-lesson-489');
   assert.equal(await page.locator('article[data-lesson]:visible').count(), 0);
   await page.locator('#lesson-search').fill('');
-  assert.equal(await page.locator('article[data-lesson]:visible').count(), 8);
+  assert.equal(await page.locator('article[data-lesson]:visible').count(), lessonCount);
   await page.locator('#clear-progress').click();
   await page.locator('[data-complete=models]').check();
-  assert.equal(await page.locator('#progress-text').innerText(), '1 of 8 marked complete');
+  assert.equal(await page.locator('#progress-text').innerText(), `1 of ${lessonCount} marked complete`);
   await page.reload();
   assert.equal(await page.locator('[data-complete=models]').isChecked(), true);
   for (const button of await page.locator('[data-quiz]').all()) {
@@ -86,15 +89,50 @@ try {
   assert.match(await page.locator('#race-result').innerText(), /Safe in this replay/);
   await page.locator('#race-reset').click();
   assert.equal(await page.locator('#race-events tr').count(), 0);
+  const evidence = JSON.parse(await page.locator('#refinement-evidence').textContent());
+  if (process.argv.includes('--require-evidence')) assert.equal(evidence.available, true, 'full validation requires actual candidate evidence');
+  if (evidence.available) {
+    assert.equal(await page.locator('#conformance-case option').count(), 5);
+    for (const id of ['map', 'events', 'reference']) {
+      await page.locator('#conformance-case').selectOption(id);
+      await page.locator('#conformance-run').click();
+      assert.match(await page.locator('#conformance-result').innerText(), /^This recorded trace conforms/);
+    }
+    await page.locator('#conformance-case').selectOption('replay');
+    await page.locator('#conformance-step').click();
+    await page.locator('#conformance-step').click();
+    assert.match(await page.locator('#conformance-result').innerText(), /no mismatch in this prefix/);
+    await page.locator('#conformance-step').click();
+    assert.match(await page.locator('#conformance-result').innerText(), /Nonconforming observed trace at event 2/);
+    await page.locator('#conformance-case').selectOption('delayed');
+    for (let i = 0; i < 3; i++) await page.locator('#conformance-step').click();
+    assert.match(await page.locator('#conformance-result').innerText(), /no mismatch in this prefix/);
+    await page.locator('#conformance-step').click();
+    assert.match(await page.locator('#conformance-result').innerText(), /Nonconforming observed trace at event 3/);
+    await page.locator('#conformance-run').click();
+    assert.match(await page.locator('#conformance-result').innerText(), /Nonconforming/);
+    await page.locator('#conformance-reset').click();
+    assert.equal(await page.locator('#conformance-events tr').count(), 0);
+  } else {
+    assert.equal(await page.locator('#conformance-run').isDisabled(), true);
+    assert.match(await page.locator('#conformance-meta').innerText(), /No conformance evidence embedded/);
+    assert.match(await page.locator('#conformance-result').innerText(), /no recorded candidate verdict is asserted/);
+  }
   await page.locator('#clear-progress').click();
   await page.locator('#overview').scrollIntoViewIfNeeded();
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/tutorial-desktop.png' });
+  if (evidence.available) {
+    await page.locator('#conformance-case').selectOption('replay');
+    await page.locator('#conformance-run').click();
+  }
+  await page.locator('#conformance-explorer').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'artifacts/tutorial-conformance.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#overview').scrollIntoViewIfNeeded();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'mobile page has unintended horizontal overflow');
   await page.screenshot({ path: 'artifacts/tutorial-mobile.png' });
   assert.deepEqual(errors, [], 'browser runtime errors');
   assert.deepEqual(requests, [], 'tutorial attempted network access');
-  console.log('PASS offline file:// tutorial: 8 lessons, 29 exact source listings, 8 quizzes, persisted checklist, search, real-domain playground, race replay, mobile layout; no runtime errors or network requests.');
+  console.log(`PASS offline file:// tutorial: ${lessonCount} lessons, ${listingCount} exact source listings, ${lessonCount} quizzes, checklist, search, domain playground, race replay, conformance evidence ${evidence.available ? 'present and checked' : 'explicitly absent'}, mobile layout; no runtime errors or network requests.`);
 } finally { await browser.close(); }

@@ -69,7 +69,18 @@ Planned validated milestones (commit/push each):
 - TLAPS 1.5.0 installed from official Linux release, hash-pinned in bootstrap. `setup-tools.py --refinement-only` rerun passes. Default bootstrap now installs all five tools. Proof runner configures bundled backends via PATH, uses fresh artifact directories + --nofp, and fails closed on wrong diagnostics.
 - Added `npm run verify:refinement`, broadened .gitignore for .tlacache as defense in depth; actual proof caches/logs remain under artifacts. No source-tree caches left.
 - `npm run verify:refinement`, full conformance campaigns/unit tests and TypeScript build pass. Conformance README explicitly distinguishes the three scopes and the TCB (no Isabelle replay claimed).
-- Next: ninth interactive lesson and research findings, update tutorial counts dynamically, add new runners to complete verify/CI, document observed evidence, full local + remote CI validation.
+- Milestone 2 committed/pushed as `306a1f4`; original full verification still passes and checkout was clean after commit.
+
+### Extension milestone 3 — full local integration validated, finalizing
+- Added research findings in `docs/refinement-findings.md`: TLA as behavioral authority, necessary tooling/TCB, tested evidence ladder, hidden-state counterexample, reviewed GraphWalker/Apalache (not claimed as executed), and the justified-semantics connection still needed for universal actual-program refinement.
+- Added a third positive candidate adapting the ORIGINAL `src/domain.ts` public API. It is sandboxed candidate code, not trusted oracle code. Existing pure domain now receives direct external conformance evidence; Store persistence/concurrency is explicitly out of scope.
+- Added specification-only policy mutation test: modify artifact-copy cancellation rule, export new relation, reject unchanged map candidate observations with unchanged verifier; authored authority unchanged.
+- Canonicalized generator input/edge order; a fifth unit test reverses exporter order and verifies identical bounded, seeded and transition-cover histories.
+- Ninth tutorial lesson includes all required explanatory/defect/limits/comparison/exercise material. Browser explorer embeds selected ACTUAL expected/observed traces from generated evidence; never runs candidate code. Without evidence, displays explicit absence and disabled controls. Both build modes were tested offline in Chromium; final HTML has nine lessons, 51 exact source listings and nine quizzes. Screenshots reviewed, including the actual stale-response mismatch.
+- README/prerequisites, common-interface guide, matrix, CONTRIBUTING and VALIDATION updated. Default five-tool bootstrap rerun succeeds. Node candidate image now explicitly pulled in CI; complete npm verify includes conformance and refinement BEFORE HTML build, requires actual evidence and publishes compact extension reports/graph/failure traces (not raw binaries or all large transcripts).
+- Complete local `npm ci && npm run verify` and audit pass, preserving the original 13 Node tests, original formal tools/OTP and adding 15 candidate campaigns, five checker/generator tests, spec-authority mutation, bounded refinement and unbounded kernel proof.
+- Final complete verification with canonicalized generator and five unit tests now passes; audit reports zero advisories. Default bootstrap has also been rerun with all five tools. Explicitly documented that the wire transport batches full traces (future inputs visible), so no online-causality or cross-reset claim is made.
+- Remaining: commit/push this validated milestone; require clean Git status after post-commit verification; observe fresh remote CI, record actual outcome and commit/push handoff. No generated outputs may be tracked.
 
 ## Original task — completed handoff
 - Tutorial milestone committed/pushed as `f0d367f`; complete post-commit verification and `scripts/check-hygiene.py --clean` pass with no source-tree outputs or dirty files.

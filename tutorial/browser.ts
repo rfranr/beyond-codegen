@@ -1,5 +1,6 @@
 import { initial, transition, used, type Command } from '../src/domain.ts';
 import { simulate, type Buyer } from '../examples/simulation.ts';
+import type { Response as WireResponse } from '../conformance/interface.ts';
 const element = <T extends HTMLElement>(id: string) => {
   const node = document.getElementById(id);
   if (!node) throw new Error(`Missing tutorial element: ${id}`);
@@ -72,7 +73,7 @@ for (const check of checks) check.checked = completed.includes(check.dataset.com
 function updateProgress() {
   completed = checks.filter(c => c.checked).map(c => c.dataset.complete!);
   element<HTMLProgressElement>('progress').value = completed.length;
-  element('progress-text').textContent = `${completed.length} of 8 marked complete`;
+  element('progress-text').textContent = `${completed.length} of ${checks.length} marked complete`;
   try { localStorage.setItem(storageKey, JSON.stringify(completed)); } catch { /* Optional local persistence. */ }
 }
 for (const check of checks) check.addEventListener('change', updateProgress);
@@ -95,6 +96,60 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')
     catch { button.textContent = 'Select the code to copy'; }
   });
 }
+type EvidenceTrace = { id: string; label: string; expected: WireResponse; observed: WireResponse };
+type Evidence = { available: false; note: string } | { available: true; states: number; inputs: number; traces: EvidenceTrace[] };
+const evidence = JSON.parse(element('refinement-evidence').textContent!) as Evidence;
+function stable(value: unknown): string {
+  if (Array.isArray(value)) return '[' + value.map(stable).join(',') + ']';
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + stable((value as Record<string, unknown>)[key])).join(',') + '}';
+  return JSON.stringify(value) ?? 'undefined';
+}
+if (!evidence.available) {
+  element('conformance-meta').textContent = evidence.note;
+  for (const id of ['conformance-case', 'conformance-step', 'conformance-run', 'conformance-reset'])
+    element<HTMLButtonElement | HTMLSelectElement>(id).disabled = true;
+  element('conformance-result').textContent = 'Source and exercises are available; no recorded candidate verdict is asserted.';
+} else {
+  const data = evidence;
+  let shown = 0;
+  element('conformance-meta').textContent = `Embedded observations checked against a TLC-evaluated graph: ${data.states.toLocaleString('en-US')} states, ${data.inputs} inputs. Map, event and original-domain candidates see the same inputs and authority as the mutants.`;
+  for (const trace of data.traces) {
+    const option = document.createElement('option'); option.value = trace.id; option.textContent = trace.label;
+    select('conformance-case').append(option);
+  }
+  function renderConformance() {
+    const trace = data.traces.find(t => t.id === select('conformance-case').value)!;
+    const rows = trace.expected.events.slice(0, shown).map((expected, index) => {
+      const observed = trace.observed.events[index];
+      const matches = stable(expected) === stable(observed);
+      const row = document.createElement('tr');
+      for (const text of [String(index), `${expected.command.kind} ${expected.command.id} / ${expected.command.key}`, expected.result, observed?.result ?? '(missing)', matches ? 'Matches specification' : 'MISMATCH']) {
+        const cell = document.createElement('td'); cell.textContent = text; row.append(cell);
+      }
+      return row;
+    });
+    element('conformance-events').replaceChildren(...rows);
+    const firstMismatch = trace.expected.events.slice(0, shown).findIndex((expected, i) => stable(expected) !== stable(trace.observed.events[i]));
+    element('conformance-result').textContent = stable(trace.expected.initial) !== stable(trace.observed.initial)
+      ? 'Nonconforming initial public observation.'
+      : firstMismatch >= 0 ? `Nonconforming observed trace at event ${firstMismatch} (zero-based). A valid inventory alone does not excuse a wrong reply.`
+      : shown === trace.expected.events.length ? 'This recorded trace conforms. Not a universal program-refinement proof.'
+      : `${shown} of ${trace.expected.events.length} observed events checked; no mismatch in this prefix. Remaining events are unexamined.`;
+    element('conformance-json').textContent = JSON.stringify({ expected: trace.expected, observed: trace.observed }, null, 2);
+    element<HTMLButtonElement>('conformance-step').disabled = shown === trace.expected.events.length;
+  }
+  select('conformance-case').addEventListener('change', () => { shown = 0; renderConformance(); });
+  element('conformance-step').addEventListener('click', () => {
+    const trace = data.traces.find(t => t.id === select('conformance-case').value)!;
+    shown = Math.min(shown + 1, trace.expected.events.length); renderConformance();
+  });
+  element('conformance-run').addEventListener('click', () => {
+    shown = data.traces.find(t => t.id === select('conformance-case').value)!.expected.events.length; renderConformance();
+  });
+  element('conformance-reset').addEventListener('click', () => { shown = 0; renderConformance(); });
+  renderConformance();
+}
+
 input('lesson-search').addEventListener('input', () => {
   const query = input('lesson-search').value.trim().toLowerCase();
   const articles = [...document.querySelectorAll<HTMLElement>('article[data-lesson]')];
@@ -103,5 +158,5 @@ input('lesson-search').addEventListener('input', () => {
     article.hidden = Boolean(query) && !(article.textContent ?? '').toLowerCase().includes(query);
     if (!article.hidden) matches++;
   }
-  element('search-result').textContent = query ? `${matches} of 8 lessons match. Clear search to restore all lessons.` : '';
+  element('search-result').textContent = query ? `${matches} of ${articles.length} lessons match. Clear search to restore all lessons.` : '';
 });

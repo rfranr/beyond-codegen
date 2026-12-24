@@ -15,9 +15,9 @@
     "verify:formal": "python3 scripts/verify-formal.py",
     "verify:refinement": "python3 scripts/verify-refinement.py",
     "build:conformance": "node scripts/build-conformance.mjs",
-    "verify:conformance": "npm run build:conformance && python3 scripts/verify-conformance.py && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s conformance/tests -v",
+    "verify:conformance": "npm run build:conformance && python3 scripts/verify-conformance.py && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s conformance/tests -v && python3 scripts/check-spec-authority.py",
     "verify:otp": "bash scripts/verify-otp.sh",
-    "verify": "npm run build && npm test && npm run tutorial && npm run test:tutorial && npm run verify:formal && npm run verify:otp && python3 scripts/check-hygiene.py"
+    "verify": "npm run build && npm test && npm run verify:formal && npm run verify:otp && npm run verify:conformance && npm run verify:refinement && npm run tutorial && npm run test:tutorial -- --require-evidence && python3 scripts/check-hygiene.py"
   },
   "dependencies": {
     "@opentelemetry/api": "1.10.0",

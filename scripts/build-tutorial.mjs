@@ -2,6 +2,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { lessons, sources } from '../tutorial/content.mjs';
+import { tutorialEvidence } from './tutorial-evidence.mjs';
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 let codeId = 0;
@@ -37,14 +38,15 @@ const bundle = await build({ entryPoints: ['tutorial/browser.ts'], bundle: true,
 let html = await readFile('tutorial/template.html', 'utf8');
 const replacements = {
   NAV: lessons.map(l => `<a href="#${l.id}">${escape(l.title)}</a>`).join('\n'),
-  LESSONS: parts.join('\n'), MATRIX: matrix,
+  LESSONS: parts.join('\n'), MATRIX: matrix, LESSON_COUNT: String(lessons.length),
+  EVIDENCE: JSON.stringify(await tutorialEvidence(process.argv.includes('--without-evidence'))).replaceAll('<', '\\u003c'),
   SOURCES: sources.map(([label, url, note]) => `<li><a href="${escape(url)}" target="_blank" rel="noreferrer">${escape(label)}</a><small>${escape(note)}</small></li>`).join('\n'),
   BROWSER: bundle.outputFiles[0].text.replace(/<\/script/gi, '\\x3c/script'),
   README: escape(await readFile('README.md', 'utf8')),
   RUNNERS: (await Promise.all(['scripts/setup-tools.py', 'scripts/verify-formal.py', 'scripts/verify-otp.sh', 'src/demo.ts'].map(source))).join('\n')
 };
 for (const [key, value] of Object.entries(replacements)) html = html.replaceAll(`{{${key}}}`, () => value);
-if (/\{\{[A-Z]+\}\}/.test(html)) throw new Error('Unexpanded tutorial placeholder');
+if (/\{\{[A-Z_]+\}\}/.test(html)) throw new Error('Unexpanded tutorial placeholder');
 await mkdir('artifacts', { recursive: true });
 await writeFile('artifacts/tutorial.html', html);
 console.log(`Built artifacts/tutorial.html (${Buffer.byteLength(html).toLocaleString('en-US')} bytes; ${lessons.length} lessons; ${codeId} embedded source listings). Open directly in a browser.`);

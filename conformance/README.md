@@ -10,7 +10,7 @@ With the original Java 21 / Node 24 / Python / Docker prerequisites and `.tools/
 npm run verify:conformance
 ```
 
-This builds standalone candidate bundles, evaluates the TLA+ specification with TLC, cross-checks the exported state count with a normal TLC run, generates tests from that relation, runs candidates in restricted containers and checks their public traces. Four verifier unit tests additionally check rejection of corrupted observations and malformed relations.
+This builds standalone candidate bundles, evaluates the TLA+ specification with TLC, cross-checks the exported state count with a normal TLC run, generates tests from that relation, runs candidates in restricted containers and checks their public traces. Five verifier unit tests additionally check rejection of corrupted observations and malformed relations. A separate policy-authority test changes only an artifact copy of the specification and verifies that the unchanged map candidate's traces are rejected under the new policy.
 
 For **N independently supplied implementations**, implement the wire interface below, compile each to a self-contained `.mjs` file using only Node built-ins, and pass their paths (never run untrusted candidates directly on the host):
 
@@ -38,14 +38,15 @@ Exactly one NDJSON output line is required, with no logging on stdout/stderr:
 
 `interface.ts` contains the wire types only. Each command has `kind`, `id`, `key`, `quantity`; non-reserve commands have quantity **0**. Observations include a booking entry for every configured ID, available inventory and receipt count. Results are statuses, including `key-conflict` rather than an exception. JSON object order is immaterial; event order and JSON types are strict. A whole trace is a sequence of completed public operations, not internal state telemetry.
 
-The finite configuration uses two IDs, three keys, quantities 1/2, capacity 1 and **24 commands**. Only this valid input domain is specified and tested. Keys bind original payloads/results, held and confirmed reservations consume inventory, confirmed/cancelled states are terminal under the policy, and rejected fresh-key requests are recorded. The source of those rules is the TLA+ text, not this prose or the candidate code.
+The finite configuration uses two IDs, three keys, quantities 1/2, capacity 1 and **24 commands**. The TLA+ source is parameterized; only this configured valid input domain is tested by the supplied campaign. Keys bind original payloads/results, held and confirmed reservations consume inventory, confirmed/cancelled states are terminal under the policy, and rejected fresh-key requests are recorded. The source of those rules is the TLA+ text, not this prose or the candidate code.
 
-The original persistent Store is preserved. These interchangeable implementations exercise a **sequential, in-memory behavioral interface**, not crash persistence, malformed-input handling, arbitrary identifiers or concurrent invocation/response histories.
+The original persistent Store is preserved. These interchangeable implementations exercise a **sequential, in-memory behavioral interface**, not crash persistence, malformed-input handling, arbitrary identifiers or concurrent invocation/response histories. The transport batches one complete trace per line, so candidates can see that trace's future inputs; this experiment checks the returned finite behavior, not online response timing or causality. It makes no untested cross-trace/reset consistency claim.
 
 ## Implementations
 
 - `candidates/map.ts`: mutable maps, retained receipts and cached free capacity.
 - `candidates/events.ts`: append-only command/result events; reconstructs bookings and free capacity.
+- `candidates/reference.ts`: an additional adapter for the **existing `src/domain.ts` public API**, so the original generated pure domain is independently judged too. The adapter is candidate code, not trusted verifier code; it converts public wire shapes and key-conflict exceptions. It does not expose or claim conformance for Store persistence.
 - `ReplayMutant`: incorrectly returns current resource status on a duplicate instead of the original response.
 - `DelayedMutant`: correct through three operations, then lies on the fourth. It passes every bounded-depth-three history and still is not conforming in general.
 
@@ -55,7 +56,7 @@ The original persistent Store is preserved. These interchangeable implementation
 
 `ExportGraph.java` invokes pinned TLC Java APIs to evaluate `Init`, each `Apply(c)`, `Replies` and `Observation`. It deduplicates complete TLA states by structural equality, checks invariants and exports **1,231 reachable states / 29,544 labeled transitions**. It contains no reservation/receipt rules. A normal TLC run independently reports the same number of states. API compatibility, JSON conversion and the exporter are trusted, not formally proved.
 
-`checker.py` does only relation lookup and exact public-trace membership checking. `generate.py` walks the exported relation; it contains no business predicates. This closes the **handwritten oracle** gap for the tested domain, not the universal program-refinement gap.
+`checker.py` does only relation lookup and exact public-trace membership checking. `generate.py` walks the exported relation; it contains no business predicates. Command/edge ordering is canonicalized, so seed replay and shortest access paths do not depend on exporter collection order; a unit test permutes that order and checks identical generated histories. This closes the **handwritten oracle** gap for the tested domain, not the universal program-refinement gap.
 
 ## Evidence levels
 
@@ -66,7 +67,7 @@ The original persistent Store is preserved. These interchangeable implementation
 | Specification transition cover | 29,544 shortest-access-path + edge traces | Every abstract edge exercised; candidate hidden states may differ after other histories |
 | TLC graph exploration | All 1,231 reachable states in the configured TLA model | Exhaustive finite specification exploration, not proof of arbitrary TypeScript refinement |
 
-Both positive candidates pass all campaigns. The replay mutant fails all campaigns. The delayed mutant passes bounded depth 3 but fails sampled and transition-cover tests. In particular **100% abstract transition coverage is not a proof of an unknown implementation's complete state space**.
+All three positive candidates—the two independently coded variants and the original-domain adapter—pass all campaigns. The replay mutant fails all campaigns. The delayed mutant passes bounded depth 3 but fails sampled and transition-cover tests. In particular **100% abstract transition coverage is not a proof of an unknown implementation's complete state space**.
 
 ## Bounded model refinement versus unbounded proof
 
@@ -104,5 +105,7 @@ The checker rejects missing/extra events, wrong outputs, wrong public observatio
 The host verifier owns the specification, exported graph, requests and verdict. The sandbox mounts **only the single candidate bundle read-only** at `/candidate.mjs`: no checkout, specification, verifier, Docker socket or credentials are mounted. Containers run as UID/GID 65534 with a read-only root filesystem, no network, all capabilities dropped, no-new-privileges, bounded memory/CPU/PIDs/wall time/output, and a small writable `/tmp` tmpfs. Docker runs Node directly, not a candidate-provided shell entrypoint. Timeout cleanup removes the container, not just the client.
 
 An executed sandbox probe verifies bundle/root/spec/verifier write attempts are blocked and spec/verifier/socket reads are unavailable; host digests are also compared before/after. Docker, the host kernel, pinned image, toolchain, trusted verifier and author-controlled specification remain in the trusted computing base. This is not a mathematical defense against kernel/container escape or a malicious host administrator. Read-only isolation protects authority; it does not force an implementation to obey it. Host builds or dependency install hooks from arbitrary candidates are outside the sandbox and must not be trusted/run.
+
+Full research findings, considered tooling and adoption limits are in [docs/refinement-findings.md](../docs/refinement-findings.md). The ninth HTML lesson embeds the actual selected observations when you run `npm run verify:conformance` before `npm run tutorial`; a Node-only build explicitly reports evidence as absent.
 
 All generated graphs, bundles, test cases, transcripts, failure traces and logs live under ignored `artifacts/conformance/`. No candidate is allowed to supply expected results or modify the verifier's expectations.

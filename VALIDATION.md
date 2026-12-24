@@ -2,7 +2,9 @@
 
 Executed locally on **2026-12-24**, Linux x86_64. This is an authored summary of observed runs, not a claim that every possible execution is correct. Reproduce the evidence with the commands below; regenerated logs and binaries remain ignored under `artifacts/`.
 
-## Environment
+The original baseline below is preserved as historical evidence. The ninth-module extension record follows it; it does not retroactively broaden the original claims.
+
+## Original baseline environment
 
 | Component | Observed version |
 |---|---|
@@ -52,7 +54,7 @@ No required verification tool remained unavailable in the final local run. The h
 
 Not validated or claimed:
 
-- Unbounded TLA+/Alloy theorems, liveness or formal refinement from either model to TypeScript.
+- Unbounded full ticket-workflow TLA+/Alloy theorems, liveness or a formal refinement proof of either actual TypeScript program. The later scoped TLAPS admission-kernel theorem is recorded separately below.
 - Transfer of the separate Dafny/SPARK proof to the TypeScript domain or any file I/O.
 - Arbitrary scheduler, network, OS, device or filesystem failures; physical power loss; NFS semantics.
 - Multi-process ownership, distributed synchronization, replication, payment/external-effect exactly-once behavior.
@@ -64,4 +66,36 @@ Not validated or claimed:
 
 GitHub Actions run [51559924204](https://github.com/rfranr/beyond-codegen/actions/runs/51559924204) completed **successfully** for tutorial commit `f0d367f`. On a fresh Ubuntu 24.04 runner it installed the pinned tools, pulled OTP, installed Chromium, ran the demo and full verification, passed npm audit and the clean-tree check, and published `tutorial-and-verification-evidence` (HTML, screenshots, logs and JSON; no compiler binaries).
 
-CI is defined in `.github/workflows/verify.yml` with commit-pinned official actions and the same complete lab commands. This remote success is observed independently of the local run; future runs and environment changes still need their own results.
+CI is defined in `.github/workflows/verify.yml` with commit-pinned official actions and the same complete lab commands. This original remote success is observed independently of the local run; the extended pipeline requires its own observed run.
+
+## Ninth-module extension: independent conformance and refinement
+
+Executed locally with the same base environment, Java 21 JDK (including `javac`) and the additional official **TLAPS 1.5.0** Linux distribution (bundled Z3 4.8.9 / temporal backend). The default five-tool checksum bootstrap and `--refinement-only` installation both succeed. Candidates use the pinned Node container digest in `conformance/sandbox.py`.
+
+The extended `npm run verify` preserves all 13 Node tests and original tool/OTP checks, then runs the new external conformance/refinement evidence before building the nine-lesson tutorial. No required tool is silently skipped. The new implementation set includes the two independently coded map/event variants, a candidate-owned adapter for the **original generated pure domain API**, and two intentionally incorrect variants. The verifier imports none of their business logic.
+
+| Experiment | Observed result | Evidence |
+|---|---|---|
+| TLA authority export | 1,231 structurally deduplicated reachable states; 24 inputs; 29,544 edges; ordinary TLC traversal agrees and invariants hold | `artifacts/conformance/graph.json`, `export.log`, `tlc-behavior.log` |
+| Exhaustive bounded black-box histories | All 14,425 length-0..3 words checked for each candidate. Map, event and original-domain candidates conform. Replay mutant rejected. Delayed mutant passes the entire campaign. | `results.json`, `*-bounded-depth-3.ndjson`, replay failure JSON |
+| Sampled model-based tests | 200 specification walks of length 12, seed 20261224; all three positive candidates conform; both mutants rejected | `*-sampled-seed-20261224.ndjson`, failure JSON |
+| Full abstract transition cover | 29,544 shortest-access-path + edge traces per candidate; all three positive candidates cover every abstract edge; both mutants rejected | `*-transition-cover.ndjson`, `results.json` |
+| Checker/generator regression tests | Five tests pass, including wrong replies/views, missing/extra events, extra fields, JSON type mismatch, malformed graph edges and generation independent of edge/alphabet collection order | `conformance/tests/test_checker.py` output |
+| Custom N-candidate CLI | Unchanged generic checker accepts supplied positive bundles; delayed-mutant custom mode exits 1 on mismatches rather than granting expected-failure exceptions | `custom-negative.log` (regenerate through the documented custom command) |
+| Specification-only policy change | Artifact-only TLA change permits confirmed cancellation. Unchanged map observations/checker now fail at the cancel event; original authority remains unchanged. | `spec-change-evidence.json`, `policy-variant.log` |
+| Authority isolation | Candidate-bundle/root/spec/verifier write attempts blocked; specification/verifier/socket reads unavailable; host authority hashes unchanged | `sandbox-probe.json`, runner's hash assertion |
+| Full concrete-model refinement / TLC | All 6,962 states of flags + journal + cached-inventory model satisfy mapped abstract `Spec`, output equivalence and invariants for the configured bounds | `refinement-good.log` |
+| Concrete-model mutant | Reserve → confirm → cancel violates the actual abstract action property, expected exit 13 | `refinement-bad.log` |
+| Unbounded kernel refinement / TLAPS | All **31 obligations proved** against the same `Admission.tla` used by the behavioral spec, including acceptance, step simulation, bounds, stuttering and temporal refinement; fresh workspaces / `--nofp` | `tlaps-good.log`, `refinement-results.json` |
+| Kernel mutant | Consumes one extra unit; **2/31 obligations unproved**, expected exit 3, not an accepted proof | `tlaps-bad.log` |
+| Extended offline HTML | Nine lessons, 51 exact-source listings, nine quizzes. Selected actual expected/observed traces show the two independent positives, original-domain adapter and both mutants. Step-through, rejection indices, absent-evidence fallback and mobile layout tested with no network/runtime errors. | `artifacts/tutorial.html`, `tutorial-conformance.png`, desktop/mobile screenshots |
+
+Commands executed: `npm ci`; full default tool bootstrap; `npm run verify:conformance`; external offline trace checker; custom-candidate rejection mode; `npm run verify:refinement`; complete `npm run verify`; `npm audit` (zero advisories). The browser test was additionally run after `node scripts/build-tutorial.mjs --without-evidence`; it verifies an explicit no-evidence notice/disabled controls, not invented results. The normal artifact was then rebuilt with actual observations.
+
+### Exact extension boundaries
+
+These are **not interchangeable guarantee levels**: sampled traces; exhaustive bounded histories; full abstract-edge coverage; exhaustive finite model refinement; and an unbounded mathematical **kernel** refinement proof. No universal refinement theorem for any complete TypeScript implementation or compiled binary is claimed. The concrete model is manually authored, not a justified extraction. TLAPS trusts its backends; no Isabelle replay is claimed. The exporter/serialization/checker bridge, host kernel/container runtime and trusted toolchains remain in the TCB.
+
+The wire transport batches a complete trace per request, so candidates see later commands in the same trace; no online-causality, response-time, cross-reset, concurrent or persistent-Store guarantee follows. Candidate isolation prevents ordinary filesystem modification of the authority; it is not a theorem against kernel escape or a malicious host administrator. GraphWalker and Apalache were investigated through official documentation only, not executed or counted as proof evidence.
+
+Extension remote CI status will be recorded from the new full-pipeline run after the validated milestone is pushed; the original successful run above alone is not evidence that the new pipeline passed remotely.

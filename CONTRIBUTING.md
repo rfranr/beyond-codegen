@@ -10,4 +10,6 @@ Keep the reservation application small. Add a human-readable rule before changin
 
 The HTML is built from `tutorial/template.html`, `tutorial/content.mjs`, actual source files, and browser TypeScript into `artifacts/tutorial.html`. It must remain self-contained and work with the network disabled. The browser test checks those properties and core interactions. Add tests for changed interactions rather than relying only on HTML string checks.
 
-Claims must distinguish finite testing, bounded model checking, and discharged formal proof obligations. Document ownership, filesystem and maintenance assumptions instead of hiding them behind broad promises.
+For interchangeable candidates, never import implementation business logic into the verifier or let candidate mounts include the specification/verifier. Extend the external specification first; expected results must come from its evaluation, not a second handwritten business oracle. Keep the delayed mutant and policy-only change test: they make the remaining gap and authority visible. New proof claims must identify their exact subject and semantics bridge; a handwritten concrete model is not a verified extraction of a real program.
+
+Claims must distinguish finite testing, exhaustive bounded histories, bounded model refinement, and discharged unbounded formal refinement obligations. Document ownership, filesystem and maintenance assumptions instead of hiding them behind broad promises.
