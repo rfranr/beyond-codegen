@@ -9,15 +9,23 @@ import uuid
 IMAGE = 'node:24-bookworm-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205'
 
 
-def run_candidate(bundle: Path, inputs: Path, output: Path, timeout=120, byte_limit=128 * 1024 * 1024):
+def run_candidate(bundle: Path, inputs: Path, output: Path, timeout=120, byte_limit=128 * 1024 * 1024,
+                  *, image=IMAGE, argv=None):
+    """Only the payload is mounted. Runtime/argv are trusted harness configuration.
+
+    Legacy bundles retain /candidate.mjs; polyglot payload directories use /candidate.
+    No candidate-supplied entrypoint, host runtime or additional mounts are used.
+    """
+    target = '/candidate' if bundle.is_dir() else '/candidate.mjs'
+    argv = argv if argv is not None else ['node', '/candidate.mjs']
     name = 'conformance-' + uuid.uuid4().hex
     command = ['docker', 'run', '--rm', '-i', '--name', name, '--network', 'none',
                '--read-only', '--user', '65534:65534', '--cap-drop', 'ALL',
                '--security-opt', 'no-new-privileges', '--pids-limit', '32',
                '--memory', '256m', '--cpus', '1', '--log-driver', 'none',
                '--tmpfs', '/tmp:rw,noexec,nosuid,size=8m',
-               '--mount', f'type=bind,source={bundle.resolve()},target=/candidate.mjs,readonly',
-               IMAGE, 'node', '/candidate.mjs']
+               '--mount', f'type=bind,source={bundle.resolve()},target={target},readonly',
+               '--entrypoint', argv[0], image, *argv[1:]]
     output.parent.mkdir(parents=True, exist_ok=True)
     process = None
     try:

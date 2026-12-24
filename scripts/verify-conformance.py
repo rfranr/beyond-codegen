@@ -55,9 +55,10 @@ def write_requests(path, graph, commands):
             stream.write(canonical({'configuration': graph['configuration'], 'commands': trace}) + '\n')
 
 
-def check_campaign(oracle, bundle, campaign, inputs):
-    output = ART / f'{bundle.stem}-{campaign}.ndjson'
-    run_candidate(bundle, inputs, output)
+def check_campaign(oracle, bundle, campaign, inputs, *, name=None, runtime=None, directory=ART):
+    name = name or bundle.stem
+    output = directory / f'{name}-{campaign}.ndjson'
+    run_candidate(bundle, inputs, output, **(runtime or {}))
     count, covered, failure = 0, set(), None
     with inputs.open() as requests, output.open() as responses:
         from itertools import zip_longest
@@ -72,9 +73,9 @@ def check_campaign(oracle, bundle, campaign, inputs):
             except Mismatch as error:
                 if failure is None:
                     failure = {'case': index, 'commands': commands, 'observed': observed, 'diagnostic': str(error)}
-    result = {'candidate': bundle.stem, 'campaign': campaign, 'traces': count, 'coveredEdges': len(covered), 'conforms': failure is None}
+    result = {'candidate': name, 'campaign': campaign, 'traces': count, 'coveredEdges': len(covered), 'conforms': failure is None}
     if failure:
-        (ART / f'{bundle.stem}-{campaign}-failure.json').write_text(json.dumps(failure, indent=2) + '\n')
+        (directory / f'{name}-{campaign}-failure.json').write_text(json.dumps(failure, indent=2) + '\n')
     print(('CONFORMS' if failure is None else 'REJECTED'), result, flush=True)
     return result
 

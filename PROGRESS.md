@@ -106,3 +106,10 @@ Planned validated milestones (commit/push each):
 - Plan: (1) three typed executables + generalized restricted sandbox + identical positive/negative campaigns; (2) scoped Rust/Java proof experiments and F# generated properties; (3) measured comparative report and offline tutorial, full regression and hygiene.
 - Generated builds, dependencies, logs and transcripts stay under ignored artifacts/ or .tools/. Host builds are only for repository-authored trusted code.
 - Next: implement candidates and executable manifests, run all common campaigns, commit/push validated milestone. No polyglot results claimed yet.
+
+## Polyglot milestone 1 — validated
+- Added Rust (serde/serde_json, locked dependencies), Java 21 (records, checksum-pinned Gson 2.13.2), F#/.NET 8 (positive quantity wrapper, booking/action/result unions, no extra runtime package). Each serves the unchanged NDJSON protocol; original TypeScript remains untouched.
+- Generalized existing sandbox to a single read-only payload directory, pinned runtime image and trusted argv; preserved original bundle invocation and all isolation/resource limits. No checkout/spec/verifier mounts. Builds use artifacts/polyglot only.
+- `npm run verify:polyglot`: regenerates original TLC relation (1,231 states / 29,544 edges); exact same request files/hashes across four positives and three mutants. All positives pass 14,425 bounded histories + 200 seed walks + 29,544 transition-cover traces each. Each confirmed-cancellation mutant is rejected in all three campaigns. Actual observations/timings/hashes: ignored artifacts/polyglot/results.json and verification.log.
+- Regression: npm run verify:conformance (including sandbox probe, five unit tests, policy-authority test), npm run build, npm test and hygiene pass. Original specification unchanged.
+- Next: Kani/OpenJML availability and scoped proofs with negative controls; generated F# properties; then report/tutorial and final regression.
