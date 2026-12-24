@@ -98,4 +98,8 @@ These are **not interchangeable guarantee levels**: sampled traces; exhaustive b
 
 The wire transport batches a complete trace per request, so candidates see later commands in the same trace; no online-causality, response-time, cross-reset, concurrent or persistent-Store guarantee follows. Candidate isolation prevents ordinary filesystem modification of the authority; it is not a theorem against kernel escape or a malicious host administrator. GraphWalker and Apalache were investigated through official documentation only, not executed or counted as proof evidence.
 
-Extension remote CI status will be recorded from the new full-pipeline run after the validated milestone is pushed; the original successful run above alone is not evidence that the new pipeline passed remotely.
+### Observed extension remote CI
+
+Fresh GitHub Actions run [51605265056](https://github.com/rfranr/beyond-codegen/actions/runs/51605265056) completed **successfully** for extension commit `67dfdaf`. The Ubuntu 24.04 runner installed all five pinned tools, pulled both pinned container images and ran the complete extended verification, npm audit and clean-tree audit. The published `tutorial-and-verification-evidence` artifact is 680,107 bytes and includes the ninth-module HTML, screenshots, graph, conformance/refinement reports, selected failure traces and logs, without compiler binaries or the large raw transcript set.
+
+This is an observed remote result for the new pipeline, not an inference from the original baseline run. All three extension milestones were committed/pushed normally; no history was rewritten.

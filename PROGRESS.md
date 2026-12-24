@@ -71,7 +71,7 @@ Planned validated milestones (commit/push each):
 - `npm run verify:refinement`, full conformance campaigns/unit tests and TypeScript build pass. Conformance README explicitly distinguishes the three scopes and the TCB (no Isabelle replay claimed).
 - Milestone 2 committed/pushed as `306a1f4`; original full verification still passes and checkout was clean after commit.
 
-### Extension milestone 3 — full local integration validated, finalizing
+### Extension milestone 3 — complete, validated locally and remotely
 - Added research findings in `docs/refinement-findings.md`: TLA as behavioral authority, necessary tooling/TCB, tested evidence ladder, hidden-state counterexample, reviewed GraphWalker/Apalache (not claimed as executed), and the justified-semantics connection still needed for universal actual-program refinement.
 - Added a third positive candidate adapting the ORIGINAL `src/domain.ts` public API. It is sandboxed candidate code, not trusted oracle code. Existing pure domain now receives direct external conformance evidence; Store persistence/concurrency is explicitly out of scope.
 - Added specification-only policy mutation test: modify artifact-copy cancellation rule, export new relation, reject unchanged map candidate observations with unchanged verifier; authored authority unchanged.
@@ -80,7 +80,10 @@ Planned validated milestones (commit/push each):
 - README/prerequisites, common-interface guide, matrix, CONTRIBUTING and VALIDATION updated. Default five-tool bootstrap rerun succeeds. Node candidate image now explicitly pulled in CI; complete npm verify includes conformance and refinement BEFORE HTML build, requires actual evidence and publishes compact extension reports/graph/failure traces (not raw binaries or all large transcripts).
 - Complete local `npm ci && npm run verify` and audit pass, preserving the original 13 Node tests, original formal tools/OTP and adding 15 candidate campaigns, five checker/generator tests, spec-authority mutation, bounded refinement and unbounded kernel proof.
 - Final complete verification with canonicalized generator and five unit tests now passes; audit reports zero advisories. Default bootstrap has also been rerun with all five tools. Explicitly documented that the wire transport batches full traces (future inputs visible), so no online-causality or cross-reset claim is made.
-- Remaining: commit/push this validated milestone; require clean Git status after post-commit verification; observe fresh remote CI, record actual outcome and commit/push handoff. No generated outputs may be tracked.
+- Milestone 3 committed/pushed as `67dfdaf`; complete post-commit verification + npm audit + `scripts/check-hygiene.py --clean` pass.
+- Observed fresh remote CI run https://github.com/rfranr/beyond-codegen/actions/runs/51605265056 completed SUCCESS for `67dfdaf`, including all five tool installs, both Docker images, full extended verification, audit and clean-tree check. Published compact tutorial/evidence artifact: 680,107 bytes, no compiler binaries or full large transcript set.
+- No remaining implementation steps or unavailable required tools. Extension entry points: `conformance/README.md`, `docs/refinement-findings.md`, `VALIDATION.md`, and ninth lesson in generated `artifacts/tutorial.html`.
+- Final handoff records the observed CI result in a normal documentation commit. Preserve all original work and history; generated output remains ignored. Run `npm run verify` then `python3 scripts/check-hygiene.py --clean` to reproduce. The universal TypeScript-refinement gap remains explicitly documented, not claimed solved.
 
 ## Original task — completed handoff
 - Tutorial milestone committed/pushed as `f0d367f`; complete post-commit verification and `scripts/check-hygiene.py --clean` pass with no source-tree outputs or dirty files.
