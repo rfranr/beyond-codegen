@@ -1,6 +1,6 @@
 # Independent conformance boundary
 
-The authority is **`spec/TicketBehavior.tla`**, with arithmetic admission in `spec/Admission.tla`. No candidate imports the specification or verifier. No verifier imports a candidate's implementation or the existing `src/domain.ts`.
+The authority is **`spec/TicketBehavior.tla`**, with the input vocabulary in `spec/TicketInterface.tla` and arithmetic admission in `spec/Admission.tla`. No candidate imports the specification or verifier. No verifier imports a candidate's implementation or the existing `src/domain.ts`.
 
 ## Run
 
@@ -67,6 +67,26 @@ The original persistent Store is preserved. These interchangeable implementation
 | TLC graph exploration | All 1,231 reachable states in the configured TLA model | Exhaustive finite specification exploration, not proof of arbitrary TypeScript refinement |
 
 Both positive candidates pass all campaigns. The replay mutant fails all campaigns. The delayed mutant passes bounded depth 3 but fails sampled and transition-cover tests. In particular **100% abstract transition coverage is not a proof of an unknown implementation's complete state space**.
+
+## Bounded model refinement versus unbounded proof
+
+```sh
+# Existing installations can add just the additional proof tool:
+python3 scripts/setup-tools.py --refinement-only
+npm run verify:refinement
+```
+
+The default bootstrap also installs checksum-pinned TLAPS 1.5.0 (the official Linux release), including its SMT and temporal backends.
+
+**Full behavioral model, bounded check.** `spec/ConcreteRefinement.tla` independently models numeric status flags, per-ID quantities, cached free inventory and an ordered receipt journal. It does not call the abstract transition or response helpers. A refinement mapping constructs the specification's abstract bookings and key-indexed ledger; a hidden heartbeat maps to an abstract stuttering step. The property is `ConcreteSpec => A!Spec` under that mapping. A separate invariant checks every possible public reply against `A!Outcome`, because the abstract state relation alone would not check the labeled response of a stuttering retry.
+
+TLC exhaustively checks **6,962 reachable concrete-model states**, including representation/cache invariants and all 24 replies per state, for the same finite IDs/keys/quantities/capacity configuration. A mutant allows cancellation after confirmation. The negative run omits only the early reply invariant so TLC can exhibit an actual **action-refinement violation**, exit 13, after reserve/confirm/cancel. This proves neither the unbounded model nor the real candidates: the concrete model was authored manually, not extracted or proved equivalent to TypeScript. It is finite model-refinement verification, not a universal proof.
+
+**Unbounded kernel, proof.** `proof/RemainingRefinement.tla` imports the exact `Admission.tla` used by the behavioral specification. It specifies an independent remaining-capacity transition and proves the mapping `used = Capacity - free`. TLAPS discharges **31 obligations**, including initialization, acceptance equivalence for the same input quantity, step simulation, inductive bounds, stuttering and the temporal theorem `ConcreteSpec => AbstractSpec`. Capacity ranges over all natural numbers and requests over all positive natural quantities, without finite TLC bounds. There are no omitted/admitted proof steps; the runner uses `--nofp` and fresh artifact workspaces rather than trusting cached successes. A consume-one-extra mutant leaves two obligations unproved (expected exit 3).
+
+This is an actual unbounded **mathematical admission-kernel refinement proof**, not a proof of the complete booking/receipt behavior, event-log implementation, TypeScript arithmetic/runtime, compiled binary, persistence, I/O or concurrency. TLAPS, its SMT/temporal backends and libraries are trusted; this run does not independently replay backend proofs in Isabelle (`-C`). It does not transfer a theorem to either candidate by naming similarity.
+
+The different scopes are intentional: executable candidates have black-box conformance evidence; the independent full concrete model has a finite refinement check; the connected arithmetic specification has an unbounded checked refinement theorem. No single result is silently substituted for another.
 
 ## Trace checking without running candidates
 

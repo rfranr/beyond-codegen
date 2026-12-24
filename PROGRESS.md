@@ -60,7 +60,16 @@ Planned validated milestones (commit/push each):
 - Docker mounts only one read-only candidate bundle, no authority or host checkout, no network/socket, unprivileged user/cap-drop/read-only root with resource limits. Executed sandbox attack probe and before/after authority hashes pass.
 - `npm run build`, `npm run verify:conformance`, offline CLI trace checker and 4 checker unit tests pass. Each good candidate passes 14,425 exhaustive depth-3 histories, 200 sampled length-12 walks and all 29,544 abstract transition-cover tests. Replay mutant rejected everywhere; delayed mutant passes all depth-3 histories and fails longer campaigns, explicitly demonstrating the remaining black-box gap.
 - `conformance/README.md` documents the interface, evidence levels and security/behavior limits. All outputs isolated under artifacts; Python bytecode disabled for these runners.
-- TLAPS 1.5.0 official Linux installer downloaded and installed at `.tools/tlaps`; SHA256 `ebb7a3f271bdb564f74cb0a2767ef7b9ff7045621a9be7c50d363a03c2e6f08a`. `tlapm --version` works. Next: checked unbounded kernel refinement theorem and independent concrete full-domain model for bounded TLC refinement, then ninth tutorial/CI integration.
+- Milestone 1 committed/pushed as `467b196`; original full verification still passes and checkout was clean after commit.
+
+### Extension milestone 2 — validated
+- Separated `TicketInterface.tla` vocabulary from authoritative behavioral rules; generated relation and candidate conformance results unchanged (1,231 states / 24 inputs).
+- `ConcreteRefinement.tla`: independently authored numeric flags + cached inventory + ordered journal, mapped to the same abstract booking/receipt spec. Heartbeat is an abstract stuttering step. TLC checks `A!Spec` plus outputs/cache/type invariants over all 6,962 reachable finite concrete states. Confirmed-cancellation mutant triggers an actual action-refinement violation (exit 13).
+- `RemainingRefinement.tla`: imports the SAME `Admission.tla` used by the behavioral spec. TLAPS proves unbounded initialization, acceptance equivalence, per-input step simulation, inductive bounds and full temporal kernel refinement under used = Capacity - free. All 31 obligations discharged; consume-extra mutant leaves 2/31 unproved (exit 3). This is a kernel theorem, NOT a proof of arbitrary TypeScript candidates or the entire ticket workflow.
+- TLAPS 1.5.0 installed from official Linux release, hash-pinned in bootstrap. `setup-tools.py --refinement-only` rerun passes. Default bootstrap now installs all five tools. Proof runner configures bundled backends via PATH, uses fresh artifact directories + --nofp, and fails closed on wrong diagnostics.
+- Added `npm run verify:refinement`, broadened .gitignore for .tlacache as defense in depth; actual proof caches/logs remain under artifacts. No source-tree caches left.
+- `npm run verify:refinement`, full conformance campaigns/unit tests and TypeScript build pass. Conformance README explicitly distinguishes the three scopes and the TCB (no Isabelle replay claimed).
+- Next: ninth interactive lesson and research findings, update tutorial counts dynamically, add new runners to complete verify/CI, document observed evidence, full local + remote CI validation.
 
 ## Original task — completed handoff
 - Tutorial milestone committed/pushed as `f0d367f`; complete post-commit verification and `scripts/check-hygiene.py --clean` pass with no source-tree outputs or dirty files.

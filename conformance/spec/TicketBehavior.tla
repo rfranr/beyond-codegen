@@ -1,16 +1,7 @@
 -------------------------- MODULE TicketBehavior --------------------------
-EXTENDS Admission, FiniteSets
-CONSTANTS IDs, Keys, Quantities, Capacity
-ASSUME /\ IsFiniteSet(IDs) /\ IDs # {} /\ IsFiniteSet(Keys) /\ Keys # {}
-       /\ Quantities \subseteq Nat \ {0} /\ IsFiniteSet(Quantities)
-       /\ Capacity \in Nat
+EXTENDS TicketInterface
 VARIABLES bookings, ledger
 vars == <<bookings, ledger>>
-Commands ==
-    [kind : {"reserve"}, id : IDs, key : Keys, quantity : Quantities]
-    \cup [kind : {"confirm", "cancel"}, id : IDs, key : Keys, quantity : {0}]
-EmptyBooking == [status |-> "none", quantity |-> 0]
-NoReceipt == [present |-> FALSE, command |-> CHOOSE c \in Commands : TRUE, result |-> "unset"]
 Init == /\ bookings = [id \in IDs |-> EmptyBooking]
         /\ ledger = [key \in Keys |-> NoReceipt]
 RECURSIVE Occupied(_, _)

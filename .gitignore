@@ -8,6 +8,7 @@
 **/obj/
 **/bin/
 **/gnatprove/
+**/.tlacache/
 **/__pycache__/
 *.py[cod]
 *.o
